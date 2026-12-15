@@ -20,7 +20,9 @@ function download(name: string, text: string, type: string) {
 
 const pct = (x: number) => (isNaN(x) ? "–" : `${Math.round(x * 100)}%`);
 
-export default function Crible() {
+export type Intro = { product: string; pages: number; candidates: number; read: number; note: string };
+
+export default function Crible({ intro }: { intro?: Intro }) {
   const [run, setRun] = useState<Run | null>(null);
   const [saved, setSaved] = useState<Run | null>(null);
   const [status, setStatus] = useState("");
@@ -55,7 +57,15 @@ export default function Crible() {
     });
   }, []);
 
-  if (!run) return <main className="p-8">Loading…</main>;
+  if (!run) {
+    // the saved run is a large file; its summary comes with the page so the first screen is never empty
+    return (
+      <main className="mx-auto max-w-5xl space-y-6 p-6">
+        {intro ? <SavedIntro intro={intro} /> : <p>Loading…</p>}
+        <p className="text-sm text-neutral-600">Loading the saved run…</p>
+      </main>
+    );
+  }
 
   const go = async (fn: () => Promise<void>) => {
     if (running.current) return; // one step loop at a time, even if a button or effect fires twice
@@ -78,7 +88,11 @@ export default function Crible() {
           {saved && <button className="underline" onClick={() => setRun(structuredClone(saved))}>Open the saved example</button>}
         </nav>
       </header>
-      {run.savedNote && <SavedIntro run={run} onNew={() => { localStorage.removeItem(STORE); setRun(newRun()); }} />}
+      {run.savedNote && (() => {
+        const f = funnel(run);
+        return <SavedIntro intro={{ product: run.product, pages: f.pages, candidates: f.candidates, read: f.read, note: run.savedNote }}
+          onNew={() => { localStorage.removeItem(STORE); setRun(newRun()); }} />;
+      })()}
       <Steps stage={run.stage} />
       {error && <p className="rounded border border-red-300 bg-red-50 p-3 text-sm">{error}</p>}
       {status && <p className="text-sm text-neutral-600" aria-live="polite">{status}</p>}
@@ -204,11 +218,18 @@ function Stat({ label, value }: { label: string; value: string | number }) {
   return <li className="rounded border p-2"><div className="text-xl font-semibold">{value}</div><div className="text-neutral-600">{label}</div></li>;
 }
 
+const STOP = new Set(["with", "that", "this", "from", "their", "they", "for", "and", "the", "product", "products", "designed", "currently", "available", "sold", "used", "uses", "which", "your", "have", "into"]);
+function relevant(line: string, criteria: string[]): boolean {
+  const words = criteria.flatMap((t) => t.toLowerCase().match(/[a-z][a-z0-9-]{3,}/g) ?? []).filter((w) => !STOP.has(w));
+  const l = line.toLowerCase();
+  return words.some((w) => l.includes(w.replace(/s$/, "")));
+}
+
 function Evidence({ c, criteria }: { c: Candidate; criteria: string[] }) {
   // the same excerpt both screens were given: the page's opening lines plus the lines about the criteria
   const text = useMemo(() => excerptFor(c.page?.text ?? "", criteria), [c.page?.text, criteria]);
   return (
-    <div className="max-h-64 overflow-auto whitespace-pre-wrap rounded bg-neutral-50 p-2 text-sm">
+    <div className="max-h-96 overflow-auto rounded bg-neutral-50 p-2 text-sm">
       <p className="mb-1 text-xs text-neutral-600">
         {c.page?.kind === "snippets" ? "The site couldn't be read; these are search snippets about it." : "The excerpt of the site both models read."}
       </p>
@@ -217,7 +238,10 @@ function Evidence({ c, criteria }: { c: Candidate; criteria: string[] }) {
           This page had {c.page.injected.length} line{c.page.injected.length > 1 ? "s" : ""} addressed to AI models. They were removed before either model read it.
         </p>
       )}
-      {text}
+      {text.split("\n").map((line, k) => (
+        <span key={k} className={`block ${relevant(line, criteria) ? "bg-amber-100" : ""}`}>{line || "\u00a0"}</span>
+      ))}
+      <p className="mt-1 text-xs text-neutral-600">Shaded lines mention words from your criteria.</p>
     </div>
   );
 }
@@ -237,17 +261,22 @@ function Blind({ run, update }: { run: Run; update: (fn: (r: Run) => Run) => voi
       <p className="text-sm text-neutral-600">{done} of {sample.length} done · product {i + 1}</p>
       <div className="space-y-2 rounded border p-3">
         <h2 className="text-lg font-semibold">{c.name} <a className="text-sm font-normal underline" href={c.url} target="_blank" rel="noreferrer">{c.domain || c.url}</a></h2>
-        <Evidence c={c} criteria={run.criteria.map((x) => x.text)} />
-        {run.criteria.map((cr) => (
-          <div key={cr.id} className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="w-full md:w-1/2">{cr.id}: {cr.text}</span>
-            {(["yes", "no", "unclear"] as Answer[]).map((a) => (
-              <button key={a} onClick={() => set(cr.id, a)}
-                className={`rounded border px-3 py-1 ${run.blind.labels[c.id]?.[cr.id] === a ? "bg-black text-white" : ""}`}>
-                {a === "unclear" ? "can't tell" : a}</button>
+        <div className="grid gap-3 md:grid-cols-2">
+          <div className="space-y-2">
+            <p className="text-xs text-neutral-600">Your criteria. Does this product meet each one, going only by the text on the right?</p>
+            {run.criteria.map((cr) => (
+              <div key={cr.id} className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="w-full">{cr.id}: {cr.text}</span>
+                {(["yes", "no", "unclear"] as Answer[]).map((a) => (
+                  <button key={a} onClick={() => set(cr.id, a)}
+                    className={`rounded border px-3 py-1 ${run.blind.labels[c.id]?.[cr.id] === a ? "bg-black text-white" : ""}`}>
+                    {a === "unclear" ? "can't tell" : a}</button>
+                ))}
+              </div>
             ))}
           </div>
-        ))}
+          <Evidence c={c} criteria={run.criteria.map((x) => x.text)} />
+        </div>
       </div>
       <div className="flex gap-3">
         <button className="rounded border px-3 py-1" disabled={i === 0} onClick={() => setI(i - 1)}>Previous</button>
@@ -428,22 +457,22 @@ function TimeLine({ run }: { run: Run }) {
   );
 }
 
-function SavedIntro({ run, onNew }: { run: Run; onNew: () => void }) {
-  const f = funnel(run);
+function SavedIntro({ intro, onNew }: { intro: Intro; onNew?: () => void }) {
   return (
     <section className="space-y-3 rounded border p-4">
       <h2 className="text-xl font-semibold">Who else does what you do?</h2>
       <p>Crible reads every competing product&apos;s own site, checks it against your definition of a competitor, and shows you where you and the agent disagree.</p>
-      <p className="text-sm text-neutral-600">This is a saved run for: <i>{run.product}</i></p>
+      <p className="text-sm">Two AI models from different families check every product separately, each quoting the site. Where they disagree, Crible says so instead of picking one, and you make the call. (A <i>crible</i> is a sieve in French.)</p>
+      <p className="text-sm text-neutral-600">This is a saved run for: <i>{intro.product}</i></p>
       <ol className="flex flex-wrap items-center gap-2 text-sm">
-        <li className="rounded border px-2 py-1">{f.pages} pages found</li>→
-        <li className="rounded border px-2 py-1">{f.candidates} products named</li>→
-        <li className="rounded border px-2 py-1">{f.read} sites read and screened twice</li>
+        <li className="rounded border px-2 py-1">{intro.pages} pages found</li>→
+        <li className="rounded border px-2 py-1">{intro.candidates} products named</li>→
+        <li className="rounded border px-2 py-1">{intro.read} sites read and screened twice</li>
       </ol>
-      <p className="text-xs text-neutral-600">{run.savedNote}</p>
+      <p className="text-xs text-neutral-600">{intro.note}</p>
       <div className="flex flex-wrap gap-3">
         <a href="#blind" className="rounded bg-black px-4 py-2 text-white">Try the blind check on this run</a>
-        <button className="rounded border px-4 py-2" onClick={onNew}>Start your own run</button>
+        <button className="rounded border px-4 py-2" disabled={!onNew} onClick={onNew}>Start your own run</button>
       </div>
     </section>
   );

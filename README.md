@@ -4,6 +4,8 @@ Crible finds every product that could compete with yours, checks each one agains
 
 A competitor list is slow because someone has to open dozens of sites and decide, one by one, whether each product really competes. Crible does that reading and the first pass of judging. The founder decides what counts as a competitor and which rivals matter most, and labels a blind sample before seeing any of the agent's answers.
 
+It runs only on free, open-weight models: gpt-oss on Groq's free tier and Cloudflare Workers AI's free allocation, and Qwen on Groq's free tier for the second, independent screen.
+
 Live app: https://crible-taupe.vercel.app · Demo video: (link added at submission)
 
 ## Try it in 30 seconds
