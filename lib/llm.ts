@@ -16,7 +16,9 @@ export type Ledger = { calls: CallRecord[] };
 // Two screens must come from different model families, so their errors are less correlated.
 export const POOLS: Record<"screenA" | "screenB" | "work", ModelRef[]> = {
   screenA: [
-    { provider: "groq", model: "openai/gpt-oss-120b", family: "OpenAI gpt-oss" },
+    { provider: "groq", model: "openai/gpt-oss-120b", family: "OpenAI gpt-oss", reasoning: "low" },
+    // free tier allows 200,000 tokens a day on 120b; the smaller model of the same family has its own budget
+    { provider: "groq", model: "openai/gpt-oss-20b", family: "OpenAI gpt-oss", reasoning: "low" },
     { provider: "openrouter", model: "nvidia/nemotron-3.5-super-vl:free", family: "NVIDIA Nemotron" },
   ],
   screenB: [

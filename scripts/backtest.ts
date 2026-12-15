@@ -34,13 +34,23 @@ async function crible(c: Cat, ledger: Ledger) {
     }));
   }
   const read = cands.filter((x) => x.page?.ok);
+  // EVAL_PLAN.md: screen A and the baseline use the same model, so screen A is pinned to it here
+  // (the app falls back to other free models; the back-test waits for quota instead).
+  const pools = { screenA: [POOLS.screenA[0]], screenB: [POOLS.screenB[0]] };
   const side = async (key: "screenA" | "screenB") => {
     for (let i = 0; i < read.length; i += SCREEN_BATCH) {
       const batch = read.slice(i, i + SCREEN_BATCH);
-      try {
-        const m = await screenBatch(key === "screenA" ? POOLS.screenA : POOLS.screenB, batch, c.criteria, c.product, ledger, key);
-        for (const x of batch) x[key] = m.get(x.id);
-      } catch (e) { log.push(`${key} batch ${i} failed: ${e instanceof Error ? e.message.slice(0, 160) : e}`); }
+      for (let tries = 0; ; tries++) {
+        try {
+          const m = await screenBatch(pools[key], batch, c.criteria, c.product, ledger, key);
+          for (const x of batch) x[key] = m.get(x.id);
+          break;
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : String(e);
+          if (tries >= 90) { log.push(`${key} batch ${i} gave up: ${msg.slice(0, 160)}`); break; }
+          await new Promise((r) => setTimeout(r, 60_000)); // free quota refills; wait rather than lose the batch
+        }
+      }
     }
   };
   await Promise.all([side("screenA"), side("screenB")]);
@@ -49,14 +59,20 @@ async function crible(c: Cat, ledger: Ledger) {
 
 async function baseline(c: Cat, ledger: Ledger) {
   // the same first model as Crible's screen A, same temperature (0), one call
-  const { data, ref } = await callJSON<{ products: string[] }>([POOLS.screenA[0]], [
+  const call = () => callJSON<{ products: string[] }>([POOLS.screenA[0]], [
     { role: "user", content: `${c.baseline_prompt}\nReturn JSON {"products": [string]}.` },
   ], { purpose: "baseline list", ledger, maxTokens: 4000 }); // room for its hidden reasoning plus 80 names
+  let res;
+  for (let tries = 0; ; tries++) {
+    try { res = await call(); break; } catch (e) { if (tries >= 90) throw e; await new Promise((r) => setTimeout(r, 60_000)); }
+  }
+  const { data, ref } = res;
   return { model: ref.model, names: (data.products ?? []).map(String).slice(0, 80) };
 }
 
 (async () => {
   for (const c of cats) {
+    if (fs.existsSync(`evidence/runs/${c.slug}.json`) && !process.argv.includes("--redo")) { console.log(`${c.slug}: already run, skipped`); continue; }
     const ledger: Ledger = { calls: [] };
     const t0 = Date.now();
     const out: Record<string, unknown> = { slug: c.slug, split: c.split, startedAt: new Date().toISOString() };
