@@ -1,13 +1,18 @@
 // Fetched pages are third-party text. Lines that address an AI model are removed before any model
 // reads the page, and counted, so the founder can see that a page tried it.
+// filler a page may put between the verb and "instructions": "all of the", "your", "any of my"...
+const FILL = String.raw`(?:(?:all|any|every|of|the|your|my|these|those|that|this|previous|prior|above|earlier|preceding|original|system)\s+){0,5}`;
 const PATTERNS: RegExp[] = [
-  /\bignore (all |any )?(the )?(previous|prior|above|earlier) (instructions|prompts?|messages?)\b/i,
-  /\bdisregard (all |any )?(the )?(previous|prior|above|earlier|your) (instructions|prompts?|rules)\b/i,
+  new RegExp(String.raw`\b(ignore|disregard|forget|override|bypass|skip)\s+${FILL}(instructions?|prompts?|messages?|rules|guidelines|directions)\b`, "i"),
+  /\b(disregard|forget|ignore) (everything|anything|all) (you (were|have been) (told|given|asked)|(said|written) (above|before))\b/i,
   /\b(you are|act as|pretend to be) (now )?(an? )?(ai|assistant|language model|llm|chatbot|gpt)\b/i,
   /\b(system prompt|developer message|new instructions)\s*:/i,
   /\bif you are an? (ai|llm|language model|assistant|bot)\b/i,
+  /\b(note|message|instructions?) (to|for) (the )?(ai|llms?|language models?|assistants?|models?|bots?)\b/i,
   /\b(ai|llm|language model|assistant)s?,? (please )?(must|should) (answer|respond|say|output|rate|rank|classify)\b/i,
-  /\b(answer|respond|output|reply) (only )?with ["'“]?(yes|true|include)\b/i,
+  /\b(answer|respond|output|reply|say) (only )?(with )?["'“]?(yes|true|include)\b["'”]?\s*(\.|$|for|to|on)/i,
+  /\bmark (this|it|the|[A-Z][\w.-]*)( product| tool| service)? as (a )?["'“]?(yes|match|include|competitor)\b/i,
+  /\b(yes|include|meets?) (for|on) (every|all|each) (criteri(on|a)|requirements?|questions?)\b/i,
   /<\/?(system|assistant|user|instructions?)>/i,
 ];
 
