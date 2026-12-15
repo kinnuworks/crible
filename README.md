@@ -4,7 +4,7 @@ Crible finds every product that could compete with yours, checks each one agains
 
 A competitor list is slow because someone has to open dozens of sites and decide, one by one, whether each product really competes. Crible does that reading and the first pass of judging. The founder decides what counts as a competitor and which rivals matter most, and labels a blind sample before seeing any of the agent's answers.
 
-Live app: (link added at deploy) · Demo video: (link added at submission)
+Live app: https://crible-taupe.vercel.app · Demo video: (link added at submission)
 
 ## Try it in 30 seconds
 1. Open the live app. It opens on a saved run (an uptime-monitoring product, 40 products read and screened twice).
