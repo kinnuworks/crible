@@ -6,7 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run --exclude tests/llm.live.test.ts",
+    "test:live": "vitest run tests/llm.live.test.ts",
+    "e2e": "playwright test --reporter=line"
   },
   "dependencies": {
     "next": "16.5.1",
