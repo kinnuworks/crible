@@ -23,13 +23,14 @@ and picks the closest rivals.
 
 ## How the saving is measured
 Every run records, in the founder's browser:
-- the agent's working time (from start to the blind check),
-- the founder's time on the blind check (from the moment the sample appears to the reveal),
-- the number of products read.
+- the agent's working time, from start to the blind check;
+- the founder's time on the blind check, from the moment the sample appears to the reveal;
+- the number of products read;
+- optionally, the founder's own time per product the old way. Before the blind check, Crible offers two products outside the blind sample. The founder clicks "Start the clock and open their site", reads the product's own site in a new tab and answers each criterion. The clock stops at the last answer.
 
-The results screen shows: products read x 1.2 minutes (the manual estimate) next to the founder's measured
-blind-check time. This is an estimate, not an observed saving: the per-product figure comes from the study
-above, not from timing founders.
+The results screen and the export multiply the number of products read by a per-product time. When the founder timed at least one product the old way, that time is their own measured average, labelled "Measured on you". When they timed none, it is the 1.2 minutes per record from the study above, labelled as an estimate.
+
+The founder's timing covers reading one site and deciding. It leaves out searching for the products and opening each one, so it still undercounts the time a list by hand takes.
 
 ## Runs so far
 (Filled from saved runs in public/runs/, each with its own measured times.)
