@@ -2,7 +2,7 @@
 
 Crible finds every product that could compete with yours, checks each one against your own definition of a competitor with quotes from its own site, and then shows you where you and the agent disagree.
 
-It is an agent because the slow part of a competitor list is many small steps of reading and judging, and it is built so that the founder makes the calls that matter: what counts as a competitor, and which rivals matter most. The founder screens a blind sample before seeing any of the agent's answers.
+A competitor list is slow because someone has to open dozens of sites and decide, one by one, whether each product really competes. Crible does that reading and the first pass of judging. The founder decides what counts as a competitor and which rivals matter most, and labels a blind sample before seeing any of the agent's answers.
 
 Live app: (link added at deploy) · Demo video: (link added at submission)
 
