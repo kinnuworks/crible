@@ -100,4 +100,27 @@ export async function guessWebsites(cands: Candidate[], ledger: Ledger, groqKey?
   }
 }
 
-export { dedupeByDomain } from "./merge";
+export { dedupeByDomain, founderCandidates } from "./merge";
+
+const keyOf = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/** Products the model names from memory. Treated like any other lead: each one still has to be
+ *  found on its own site and pass both screens with quotes before it counts. */
+export async function recallFromModel(product: string, ledger: Ledger, groqKey?: string): Promise<Candidate[]> {
+  const { data } = await callJSON<{ products: { name: string; website?: string }[] }>(POOLS.work, [
+    { role: "system", content: "List software products and services that compete with the described product: direct competitors first, then close substitutes. Up to 40, with each one's official website if you know it. Return JSON {\"products\": [{\"name\": string, \"website\": string}]}." },
+    { role: "user", content: product },
+  ], { purpose: "names from model memory", ledger, maxTokens: 2500, groqKey });
+  const out: Candidate[] = [];
+  for (const p of data.products ?? []) {
+    const name = String(p.name ?? "").trim().slice(0, 80);
+    if (!name) continue;
+    const site = typeof p.website === "string" && /^https?:\/\//.test(p.website) ? p.website : "";
+    const dom = site ? domainOf(site) : "";
+    out.push({ id: dom || keyOf(name), name, domain: dom, url: site, fromFounder: false,
+      hits: [{ url: "", title: "Named by an AI model from memory (not yet checked)", snippet: "", via: "model" }] });
+  }
+  return out;
+}
+
+

@@ -65,7 +65,13 @@ function extractJson(text: string): unknown {
 async function callOnce(ref: ModelRef, messages: Msg[], maxTokens: number, groqKey?: string) {
   const body: Record<string, unknown> = { model: ref.model, messages, max_tokens: Math.min(maxTokens, ref.maxOut ?? maxTokens), temperature: 0 };
   if (ref.provider === "groq" && !ref.plainText) body.response_format = { type: "json_object" };
-  if (ref.reasoning) body.reasoning_effort = ref.reasoning;
+  if (ref.provider === "groq" && ref.reasoning) body.reasoning_effort = ref.reasoning;
+  if (ref.provider === "openrouter") {
+    // free reasoning models spend output tokens thinking before they answer; keep it short and leave room
+    body.reasoning = { effort: "low" };
+    body.max_tokens = Math.max(Number(body.max_tokens), 4000);
+    body.response_format = { type: "json_object" };
+  }
   const res = await fetch(ENDPOINT[ref.provider], {
     method: "POST",
     headers: { Authorization: `Bearer ${keyFor(ref.provider, groqKey)}`, "Content-Type": "application/json" },

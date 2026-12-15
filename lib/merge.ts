@@ -24,3 +24,13 @@ export function pageNamesProduct(name: string, text: string): boolean {
   const first = n.split(/[\s.]/)[0];
   return first.length >= 3 && t.includes(first);
 }
+
+const keyOf = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/** The founder's own list of known rivals, always kept as candidates. */
+export function founderCandidates(known: string[]): Candidate[] {
+  return known.map((k) => k.trim()).filter(Boolean).map((name) => ({
+    id: keyOf(name), name, domain: "", url: "", fromFounder: true,
+    hits: [{ url: "", title: "Named by you as a known rival", snippet: "", via: "founder" as const }],
+  }));
+}

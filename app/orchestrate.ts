@@ -3,7 +3,7 @@
 // free-tier limit pauses the run where it is instead of losing it.
 import type { CallRow, Run } from "@/lib/run";
 import type { Candidate } from "@/lib/types";
-import { dedupeByDomain } from "@/lib/merge";
+import { dedupeByDomain, founderCandidates } from "@/lib/merge";
 import { MAX_CANDIDATES } from "@/lib/limits";
 
 export class Paused extends Error {
@@ -62,7 +62,15 @@ export async function advance(run: Run, update: Update, log: (s: string) => void
     update((r) => ({ ...r, hits: result.hits, searchLog: result.log }));
     run = { ...run, hits: result.hits };
   }
-  const extracted = run.extracted ?? (run.candidates.length ? run.hits.length : 0);
+  if (!run.recalled) {
+    log("Adding the products an AI model names from memory, and your own list");
+    const { result, calls } = await withRefill(() => post<{ candidates: Candidate[] }>("/api/recall", { product: run.product }, groqKey), log);
+    addCalls(calls);
+    const cands = dedupeByDomain([...founderCandidates(run.known), ...result.candidates, ...run.candidates]);
+    update((r) => ({ ...r, candidates: cands, recalled: true }));
+    run = { ...run, candidates: cands, recalled: true };
+  }
+  const extracted = run.extracted ?? 0;
   if (extracted < run.hits.length) {
     let cands = run.candidates;
     for (let i = extracted; i < run.hits.length; i += 12) {
@@ -88,7 +96,7 @@ export async function advance(run: Run, update: Update, log: (s: string) => void
     const knownLower = run.known.map((k) => k.toLowerCase());
     // founder-named rivals first, then the products cited by the most results
     cands = dedupeByDomain(cands).filter((c) => c.url)
-      .map((c) => ({ ...c, fromFounder: knownLower.some((k) => c.name.toLowerCase().includes(k)) }))
+      .map((c) => ({ ...c, fromFounder: c.fromFounder || knownLower.some((k) => c.name.toLowerCase().includes(k)) }))
       .sort((a, b) => Number(b.fromFounder) - Number(a.fromFounder) || b.hits.length - a.hits.length)
       .slice(0, MAX_CANDIDATES);
     update((r) => ({ ...r, candidates: cands, sitesLooked: true }));

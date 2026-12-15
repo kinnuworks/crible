@@ -6,7 +6,7 @@ import fs from "node:fs";
 import "../tests/setup-env";
 import { POOLS, callJSON, ledgerTotals, type Ledger } from "../lib/llm";
 import { EVAL_EXCLUDED_DOMAINS, readPage, snippetPage } from "../lib/sources";
-import { extractCandidates, gather, guessWebsites, planQueries } from "../lib/sweep";
+import { extractCandidates, gather, guessWebsites, planQueries, recallFromModel } from "../lib/sweep";
 import { dedupeByDomain, pageNamesProduct } from "../lib/merge";
 import { SCREEN_BATCH, screenBatch } from "../lib/screen";
 import type { Candidate, Criterion } from "../lib/types";
@@ -22,7 +22,8 @@ const cats: Cat[] = JSON.parse(fs.readFileSync("evidence/categories.json", "utf8
 async function crible(c: Cat, ledger: Ledger) {
   const queries = await planQueries(c.product, [], ledger);
   const { hits, log } = await gather(queries, { excludeDomains: EVAL_EXCLUDED_DOMAINS });
-  let cands: Candidate[] = [];
+  // same order as the app: model-memory leads first, then every chunk of search results
+  let cands: Candidate[] = dedupeByDomain(await recallFromModel(c.product, ledger));
   for (let i = 0; i < hits.length; i += 12) cands = dedupeByDomain([...cands, ...(await extractCandidates(hits.slice(i, i + 12), c.product, ledger))]);
   await guessWebsites(cands, ledger);
   cands = dedupeByDomain(cands).filter((x) => x.url && !EVAL_EXCLUDED_DOMAINS.some((d) => x.domain.endsWith(d))).sort((a, b) => b.hits.length - a.hits.length).slice(0, MAX_CANDIDATES);
@@ -50,7 +51,7 @@ async function baseline(c: Cat, ledger: Ledger) {
   // the same first model as Crible's screen A, same temperature (0), one call
   const { data, ref } = await callJSON<{ products: string[] }>([POOLS.screenA[0]], [
     { role: "user", content: `${c.baseline_prompt}\nReturn JSON {"products": [string]}.` },
-  ], { purpose: "baseline list", ledger, maxTokens: 2000 });
+  ], { purpose: "baseline list", ledger, maxTokens: 4000 }); // room for its hidden reasoning plus 80 names
   return { model: ref.model, names: (data.products ?? []).map(String).slice(0, 80) };
 }
 

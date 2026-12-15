@@ -1,6 +1,6 @@
 export type Answer = "yes" | "no" | "unclear";
 export type Criterion = { id: string; text: string };
-export type SourceHit = { url: string; title: string; snippet: string; via: "web" | "hn" | "github" | "founder" };
+export type SourceHit = { url: string; title: string; snippet: string; via: "web" | "hn" | "github" | "founder" | "model" };
 export type Page = { url: string; title: string; text: string; ok: boolean; error?: string; fetchedAt: string; kind?: "site" | "snippets" };
 export type CriterionJudgement = { criterionId: string; answer: Answer; quote: string; quoteOk: boolean; note?: string;
   /** the model's own answer, before an unverified quote turned it into 'unclear' */
