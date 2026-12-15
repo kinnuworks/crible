@@ -1,4 +1,5 @@
 "use client";
+import { vagueWords } from "@/lib/vague";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   agentAnswer, agreementByCriterion, budget, drawSample, funnel, hashCriteria, newRun, reasonFor, screensOn, timeSaved, toCSV, toMarkdown, verdict, MANUAL_MIN_PER_RECORD,
@@ -139,10 +140,15 @@ function Setup({ run, update, busy, groqKey, go, setStatus }: {
         <p className="font-medium">What counts as a competitor? Write it before you see any result.</p>
         <p className="text-sm text-neutral-600">Each product will be checked against every line, with a quote from its own site. These lines are locked when you start, and any later change is logged.</p>
         {crit.map((c, i) => (
-          <div key={c.id} className="flex gap-2">
-            <span className="w-8 pt-2 text-sm text-neutral-500">{c.id}</span>
-            <input className="flex-1 rounded border p-2" value={c.text} onChange={(e) => setCrit(i, e.target.value)} />
-            <button className="text-sm underline" onClick={() => update((r) => ({ ...r, criteria: r.criteria.filter((x) => x.id !== c.id) }))}>remove</button>
+          <div key={c.id}>
+            <div className="flex gap-2">
+              <span className="w-8 pt-2 text-sm text-neutral-500">{c.id}</span>
+              <input className="flex-1 rounded border p-2" value={c.text} onChange={(e) => setCrit(i, e.target.value)} />
+              <button className="text-sm underline" onClick={() => update((r) => ({ ...r, criteria: r.criteria.filter((x) => x.id !== c.id) }))}>remove</button>
+            </div>
+            {vagueWords(c.text).map((v) => (
+              <p key={v.word} className="ml-10 text-xs text-amber-800">&ldquo;{v.word}&rdquo;: {v.hint}. You and the agent may read it differently.</p>
+            ))}
           </div>
         ))}
         <div className="flex gap-3 text-sm">
