@@ -6,9 +6,17 @@ import type { Page, SourceHit } from "./types";
 // Pages that copy Wikipedia are left out so the back-test can't read its own answer key.
 export const EVAL_EXCLUDED_DOMAINS = ["wikipedia.org", "wikiwand.com", "wikiwand.net", "dbpedia.org", "everybodywiki.com"];
 
+// Tavily's free plan is 1,000 searches a month for every visitor together, so one server instance
+// stops at a daily share and the run carries on with Hacker News results.
+export const WEB_SEARCHES_PER_DAY = 120;
+const searches = { day: "", n: 0 };
+
 export async function webSearch(query: string, opts: { max?: number; excludeDomains?: string[] } = {}): Promise<SourceHit[]> {
   const key = process.env.TAVILY_API_KEY;
   if (!key) throw new Error("missing TAVILY_API_KEY");
+  const day = new Date().toISOString().slice(0, 10);
+  if (searches.day !== day) { searches.day = day; searches.n = 0; }
+  if (++searches.n > WEB_SEARCHES_PER_DAY) throw new Error(`today's ${WEB_SEARCHES_PER_DAY} web searches on this server are used; Hacker News results only`);
   const res = await fetch("https://api.tavily.com/search", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -30,6 +38,20 @@ export async function hnSearch(query: string, max = 10): Promise<SourceHit[]> {
   return (j.hits ?? [])
     .filter((h: { url?: string }) => h.url)
     .map((h: { url: string; title: string }) => ({ url: h.url, title: h.title ?? "", snippet: h.title ?? "", via: "hn" as const }));
+}
+
+/** The URL, normalised, if it is an ordinary public web address; null for local, private,
+ *  link-local or internal hosts, IP literals, other schemes and URLs with credentials. */
+export function safeUrl(raw: string): string | null {
+  let u: URL;
+  try { u = new URL(raw); } catch { return null; }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+  if (u.username || u.password) return null;
+  const h = u.hostname.toLowerCase();
+  if (!h.includes(".") || h.startsWith("[")) return null; // single labels (localhost) and IPv6 literals
+  if (/^[\d.]+$/.test(h) || /^0x/i.test(h)) return null; // IPv4 literals in any form
+  if (/\.(local|localhost|internal|lan|home|corp|intranet|test|invalid)$/.test(h)) return null;
+  return u.toString();
 }
 
 /** Reads a page as plain text through Jina Reader. Never throws: a failed read is recorded. */

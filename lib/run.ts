@@ -143,7 +143,7 @@ export function toMarkdown(run: Run): string {
       const q = c.screenA?.judgements.find((j) => j.criterionId === cr.id && j.quoteOk)?.quote ?? c.screenB?.judgements.find((j) => j.criterionId === cr.id && j.quoteOk)?.quote ?? "";
       return q ? `${cr.id}: "${q.replace(/\|/g, "/").slice(0, 140)}"` : "";
     }).filter(Boolean).join("<br>");
-    lines.push(`| [${c.name}](${c.url}) | ${verdict(run, c)} | ${run.picks[c.id] ?? ""} | ${ev} |`);
+    lines.push(`| [${mdText(c.name)}](${c.url}) | ${verdict(run, c)} | ${mdText(run.picks[c.id] ?? "")} | ${ev} |`);
   }
   const settled = Object.entries(run.settled ?? {});
   if (settled.length) {
@@ -163,8 +163,14 @@ export function toMarkdown(run: Run): string {
   return lines.join("\n");
 }
 
+/** Text from third-party pages, safe inside a Markdown table cell or link label. */
+function mdText(s: string): string {
+  return s.replace(/[\r\n]+/g, " ").replace(/[\\[\]()<>|`*_]/g, (ch) => `\\${ch}`);
+}
+
 export function toCSV(run: Run): string {
-  const esc = (s: string) => `"${s.replace(/"/g, '""')}"`;
+  // a cell that starts like a formula is prefixed with ' so a spreadsheet shows it as text
+  const esc = (s: string) => `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
   const head = ["product", "url", "verdict", "pick", "pick_why", ...run.criteria.flatMap((c) => [`${c.id}_agent`, `${c.id}_quote`])];
   const rows = run.candidates.filter((c) => c.page?.ok).map((c) => [
     c.name, c.url, verdict(run, c), run.picks[c.id] ?? "", run.pickWhy?.[c.id] ?? "",

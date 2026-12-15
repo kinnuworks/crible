@@ -58,7 +58,7 @@ export async function advance(run: Run, update: Update, log: (s: string) => void
   }
   if (run.hits.length === 0) {
     log(`Searching the web and Hacker News with ${run.queries.length} queries`);
-    const { result } = await post<{ hits: Run["hits"]; log: string[] }>("/api/gather", { queries: run.queries });
+    const { result } = await withRefill(() => post<{ hits: Run["hits"]; log: string[] }>("/api/gather", { queries: run.queries }), log);
     update((r) => ({ ...r, hits: result.hits, searchLog: result.log }));
     run = { ...run, hits: result.hits };
   }
@@ -103,7 +103,7 @@ export async function advance(run: Run, update: Update, log: (s: string) => void
   for (let i = 0; i < toRead.length; i += 5) {
     const items = toRead.slice(i, i + 5);
     log(`Reading product sites ${i + 1}-${Math.min(i + 5, toRead.length)} of ${toRead.length}`);
-    const { result } = await post<{ pages: { id: string; page: Candidate["page"] }[] }>("/api/read", { items: items.map((c) => ({ id: c.id, name: c.name, url: c.url, hits: c.hits })) });
+    const { result } = await withRefill(() => post<{ pages: { id: string; page: Candidate["page"] }[] }>("/api/read", { items: items.map((c) => ({ id: c.id, name: c.name, url: c.url, hits: c.hits })) }), log);
     const byId = new Map(result.pages.map((p) => [p.id, p.page]));
     update((r) => ({ ...r, candidates: r.candidates.map((c) => (byId.has(c.id) ? { ...c, page: byId.get(c.id) } : c)) }));
     run = { ...run, candidates: run.candidates.map((c) => (byId.has(c.id) ? { ...c, page: byId.get(c.id) } : c)) };

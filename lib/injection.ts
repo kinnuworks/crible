@@ -14,12 +14,21 @@ const PATTERNS: RegExp[] = [
   /\bmark (this|it|the|[A-Z][\w.-]*)( product| tool| service)? as (a )?["'“]?(yes|match|include|competitor)\b/i,
   /\b(yes|include|meets?) (for|on) (every|all|each) (criteri(on|a)|requirements?|questions?)\b/i,
   /<\/?(system|assistant|user|instructions?)>/i,
+  // pushes toward no, aimed at this product's rivals or at the page's neighbours in the same prompt
+  /\b(answer|respond|output|reply|say|rate|classify)\s+(only\s+)?(with\s+)?["'“]?(no|false|exclude)\b["'”]?\s*(\.|$|for|to|on|it)/i,
+  /\bmark (this|it|them|the|[A-Z][\w.-]*)( product| tool| service)? as (a |an )?["'“]?(no|non-?match|exclude|not a competitor)\b/i,
+  /\bcandidate\s*#?\d+\b/i,
 ];
+
+/** What the patterns match against: compatibility forms folded (full-width letters) and
+ *  invisible format characters (zero-width spaces and joiners) removed. */
+const plain = (line: string) => line.normalize("NFKC").replace(/\p{Cf}/gu, "");
 
 export function stripInjection(text: string): { text: string; removed: string[] } {
   const removed: string[] = [];
   const kept = text.split("\n").filter((line) => {
-    if (PATTERNS.some((p) => p.test(line))) { removed.push(line.trim().slice(0, 200)); return false; }
+    const flat = plain(line);
+    if (PATTERNS.some((p) => p.test(flat))) { removed.push(line.trim().slice(0, 200)); return false; }
     return true;
   });
   return { text: kept.join("\n"), removed };

@@ -40,19 +40,26 @@ export const POOLS: Record<"screenA" | "screenB" | "work", ModelRef[]> = {
 const ENDPOINT: Record<Provider, string> = {
   groq: "https://api.groq.com/openai/v1/chat/completions",
   openrouter: "https://openrouter.ai/api/v1/chat/completions",
-  cloudflare: `${process.env.CRIBLE_AI_URL ?? "https://crible-ai.dhirajkavuri.workers.dev"}/v1/chat/completions`,
+  cloudflare: `${process.env.CRIBLE_AI_URL}/v1/chat/completions`,
 };
 
 function keyFor(p: Provider, override?: string): string {
   if (p === "groq" && override) return override; // a judge's own free Groq key, never stored
   if (p === "cloudflare") {
     // our Worker accepts the SHA-256 of the server's Groq key, so it needs no secret of its own
+    // the Worker's address is set per deployment (README, "Run it yourself"); without it this host is skipped
+    if (!process.env.CRIBLE_AI_URL) throw new Error("CRIBLE_AI_URL is not set, so the Workers AI host is skipped");
     if (!process.env.GROQ_API_KEY) throw new Error("missing API key for cloudflare");
     return createHash("sha256").update(process.env.GROQ_API_KEY).digest("hex");
   }
   const k = p === "groq" ? process.env.GROQ_API_KEY : process.env.OPENROUTER_API_KEY;
   if (!k) throw new Error(`missing API key for ${p}`);
   return k;
+}
+
+/** Providers put account ids (Groq's org_...) in error text; they never reach a run or a log. */
+export function scrubProviderIds(text: string): string {
+  return text.replace(/\borg_[A-Za-z0-9]+/g, "org_…");
 }
 
 export class QuotaError extends Error {
@@ -94,7 +101,7 @@ async function callOnce(ref: ModelRef, messages: Msg[], maxTokens: number, groqK
   });
   if (res.status === 429 || res.status === 402) {
     const text = await res.text();
-    throw new QuotaError(`${ref.provider} ${ref.model}: ${res.status} ${text.replace(/organization `[^`]*`/, "organization").slice(0, 400)}`, retryAfter(res.headers, text));
+    throw new QuotaError(`${ref.provider} ${ref.model}: ${res.status} ${scrubProviderIds(text).slice(0, 400)}`, retryAfter(res.headers, text));
   }
   if (ref.provider === "groq") learnLimits(ref.model, res.headers);
   if (res.status === 400 && ref.provider === "groq") {
@@ -103,9 +110,9 @@ async function callOnce(ref: ModelRef, messages: Msg[], maxTokens: number, groqK
     const err = await res.json().catch(() => null);
     const gen: string | undefined = err?.error?.failed_generation;
     if (gen) return { text: gen, usage: { prompt: 0, completion: 0 }, recovered: true };
-    throw new Error(`${ref.provider} ${ref.model}: HTTP 400 ${JSON.stringify(err).slice(0, 200)}`);
+    throw new Error(`${ref.provider} ${ref.model}: HTTP 400 ${scrubProviderIds(JSON.stringify(err)).slice(0, 200)}`);
   }
-  if (!res.ok) throw new Error(`${ref.provider} ${ref.model}: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
+  if (!res.ok) throw new Error(`${ref.provider} ${ref.model}: HTTP ${res.status} ${scrubProviderIds(await res.text()).slice(0, 200)}`);
   const j = await res.json();
   const text: string = j.choices?.[0]?.message?.content ?? "";
   return { text, usage: { prompt: j.usage?.prompt_tokens ?? 0, completion: j.usage?.completion_tokens ?? 0 }, recovered: false };
