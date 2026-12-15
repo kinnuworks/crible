@@ -1,10 +1,11 @@
 // Free-tier model calls only. Every model here is open-weight and served on a
 // free plan (Groq free tier, OpenRouter ":free" models on a key with a $0 credit
-// limit). Each call is logged in the run's ledger so the AI Disclosure Statement
+// limit, Cloudflare Workers AI's free daily allocation through our own small Worker). Each call is logged in the run's ledger so the AI Disclosure Statement
 // and the on-screen budget come from real counts, not estimates.
 import "server-only";
+import { createHash } from "node:crypto";
 
-export type Provider = "groq" | "openrouter";
+export type Provider = "groq" | "openrouter" | "cloudflare";
 export type ModelRef = { provider: Provider; model: string; family: string; maxOut?: number; minGapMs?: number; plainText?: boolean; reasoning?: "none" | "low" | "medium" | "high" };
 export type Msg = { role: "system" | "user" | "assistant"; content: string };
 export type CallRecord = {
@@ -17,7 +18,8 @@ export type Ledger = { calls: CallRecord[] };
 export const POOLS: Record<"screenA" | "screenB" | "work", ModelRef[]> = {
   screenA: [
     { provider: "groq", model: "openai/gpt-oss-120b", family: "OpenAI gpt-oss", reasoning: "low" },
-    // free tier allows 200,000 tokens a day on 120b; the smaller model of the same family has its own budget
+    // Groq's free tier allows 200,000 tokens a day on 120b; the same model on Workers AI's free allocation comes next
+    { provider: "cloudflare", model: "@cf/openai/gpt-oss-120b", family: "OpenAI gpt-oss", reasoning: "low" },
     { provider: "groq", model: "openai/gpt-oss-20b", family: "OpenAI gpt-oss", reasoning: "low" },
     { provider: "openrouter", model: "nvidia/nemotron-3.5-super-vl:free", family: "NVIDIA Nemotron" },
   ],
@@ -28,6 +30,7 @@ export const POOLS: Record<"screenA" | "screenB" | "work", ModelRef[]> = {
   work: [
     { provider: "groq", model: "openai/gpt-oss-20b", family: "OpenAI gpt-oss", reasoning: "low" }, // listing names needs little reasoning; more cut the answer off
     { provider: "groq", model: "openai/gpt-oss-120b", family: "OpenAI gpt-oss" },
+    { provider: "cloudflare", model: "@cf/openai/gpt-oss-20b", family: "OpenAI gpt-oss", reasoning: "low" },
     { provider: "openrouter", model: "z-ai/glm-5.3:free", family: "Zhipu GLM" },
   ],
 };
@@ -35,10 +38,16 @@ export const POOLS: Record<"screenA" | "screenB" | "work", ModelRef[]> = {
 const ENDPOINT: Record<Provider, string> = {
   groq: "https://api.groq.com/openai/v1/chat/completions",
   openrouter: "https://openrouter.ai/api/v1/chat/completions",
+  cloudflare: `${process.env.CRIBLE_AI_URL ?? "https://crible-ai.dhirajkavuri.workers.dev"}/v1/chat/completions`,
 };
 
 function keyFor(p: Provider, override?: string): string {
   if (p === "groq" && override) return override; // a judge's own free Groq key, never stored
+  if (p === "cloudflare") {
+    // our Worker accepts the SHA-256 of the server's Groq key, so it needs no secret of its own
+    if (!process.env.GROQ_API_KEY) throw new Error("missing API key for cloudflare");
+    return createHash("sha256").update(process.env.GROQ_API_KEY).digest("hex");
+  }
   const k = p === "groq" ? process.env.GROQ_API_KEY : process.env.OPENROUTER_API_KEY;
   if (!k) throw new Error(`missing API key for ${p}`);
   return k;
@@ -67,7 +76,8 @@ function extractJson(text: string): unknown {
 async function callOnce(ref: ModelRef, messages: Msg[], maxTokens: number, groqKey?: string) {
   const body: Record<string, unknown> = { model: ref.model, messages, max_tokens: Math.min(maxTokens, ref.maxOut ?? maxTokens), temperature: 0 };
   if (ref.provider === "groq" && !ref.plainText) body.response_format = { type: "json_object" };
-  if (ref.provider === "groq" && ref.reasoning) body.reasoning_effort = ref.reasoning;
+  if ((ref.provider === "groq" || ref.provider === "cloudflare") && ref.reasoning) body.reasoning_effort = ref.reasoning;
+  if (ref.provider === "cloudflare" && !ref.plainText) body.response_format = { type: "json_object" };
   if (ref.provider === "openrouter") {
     // free reasoning models spend output tokens thinking before they answer; keep it short and leave room
     body.reasoning = { effort: "low" };

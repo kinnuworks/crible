@@ -13,4 +13,12 @@ describe("free model pools (live)", () => {
     expect(a.ref.family).not.toBe(b.ref.family);
     expect(ledgerTotals(ledger).calls).toBeGreaterThanOrEqual(2);
   });
+
+  it("the Workers AI host serves gpt-oss-120b on its free allocation", async () => {
+    const ledger: Ledger = { calls: [] };
+    const msgs = [{ role: "user" as const, content: 'Return JSON {"ok": true}' }];
+    const r = await callJSON<{ ok: boolean }>([{ provider: "cloudflare", model: "@cf/openai/gpt-oss-120b", family: "OpenAI gpt-oss", reasoning: "low" }], msgs, { purpose: "test", ledger, maxTokens: 300 });
+    expect(r.data.ok).toBe(true);
+    expect(r.ref.provider).toBe("cloudflare");
+  });
 });
