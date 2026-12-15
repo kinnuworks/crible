@@ -1,0 +1,55 @@
+# Evaluation plan
+
+This plan is written and committed before any evaluation run. The commit hash and time of this file show that the question, the data, the baseline and the success rule were fixed before any result existed. If something has to change after a run, the change goes under "Changes after the first run" with its reason, and the original lines stay as they were.
+
+There are no real users in this evaluation. Nobody was recruited, messaged or contacted for it, and our own traffic counts as testing, never as usage.
+
+## Question
+On public software categories, does Crible's sweep and screen include more of the products that an independent public list names than the obvious build does (asking the same free AI model directly for a list of competitors)?
+
+## Metric and threshold
+- Metric: per category, recall = (products on the public list that Crible marks "include") / (products on the public list), names matched after lower-casing and removing punctuation, legal suffixes and the words "software", "app", "online". Reported per category and as the mean over the test slice, and as the paired difference (Crible minus baseline) per category. Secondary: share of quotes shown to the user that appear verbatim in the page they cite (k of n, checked in code), and the recall of Crible's sweep before screening.
+- Threshold: mean paired difference above 0 on the test slice (see Success rule). Secondary: 100% of quotes shown are verbatim (unverified quotes are never shown).
+- Interval: 95%, from `python3 evidence/interval.py` (Wilson for k of n, bootstrap for a mean or a difference)
+
+## Data
+- Dataset: Wikipedia "Comparison of ... software" pages, English Wikipedia, CC BY-SA 4.0 (https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License). The list for a category = the first-column product names of the page's comparison tables (wikitable class), extracted by evidence/ground_truth.py from the pinned revision.
+- Version or hash: pinned revision ids, read 15 Dec 2026: Comparison_of_note-taking_software 1386024619; Comparison_of_wiki_software 1384607692; Comparison_of_survey_software 1391035879; Comparison_of_project_management_software 1388861853; Comparison_of_CRM_systems 1390277477; Comparison_of_web_conferencing_software 1388232870; Comparison_of_time-tracking_software 1376230203; Comparison_of_accounting_software 1385187166; Comparison_of_online_backup_services 1379938352; Comparison_of_file_hosting_services 1391506203. The rerun fetches exactly these revisions (action=raw&oldid=...).
+- Split: by category, fixed now. Building slice (may be opened and tuned on): note-taking, wiki, survey. Test slice (never opened or run while building, run once at the end): project management, CRM, web conferencing, time tracking, accounting, online backup, file hosting (7 categories). Leakage control: wikipedia.org and pages quoting it (wikiwand.com, wikiwand.net, dbpedia.org, everybodywiki.com) are excluded from Crible's sources for every run; Crible's description and criteria for each category come only from the page's first sentence, written once into evidence/categories.json before any run.
+
+## Baseline
+- Whose: no published baseline for this task was found (existence check, 15 Dec). Baseline is the obvious build that the AI defaults and most rivals ship: one call to the same free model, same temperature, asked "List every software product that competes in: <category description>. Up to 80 names, one per line.", scored with the same matcher. This baseline is ours, run by us; it is labelled that way wherever it appears.
+
+## Success rule
+On the 7 test categories, the mean paired recall difference (Crible minus baseline) is above 0 and the low end of its 95% bootstrap interval (evidence/interval.py, 10,000 resamples of categories, seed 7) is above 0. If not, we report that Crible did not beat the baseline, with the numbers.
+
+## Models and seeds
+- Models: an AI model on a free tier (the same one for Crible's screen and the baseline), temperature 0. Crible's second screen uses a second free model from another family. Search: a free web search API, 1 run per category.
+- Seeds: 7 (bootstrap and any sampling). Free search and model outputs can still vary between reruns; the run log with every query and response is saved to evidence/runs/.
+
+## How results are reported
+Every result names its kind at first mention, gives n, the source, the period and a 95% interval, and links its rerun command and commit. Measured numbers and estimates are kept apart, and failures are shown next to successes.
+
+| Kind | Label at first mention | Travels with the number | Never used for this kind |
+|---|---|---|---|
+| Replay on public data | Back-test on public data (<dataset>, <years>) | n records, source and licence, period, whose baseline, 95% interval, rerun command and commit | `users`, `patients helped`, `customers`, `pilot`, `deployed with`, `proven`, `clinically validated` |
+| Estimate from a replay | Estimate, not an observed result | the assumptions, and the data fields used to price it | `impact achieved`, `saved X hours for users`, `lives saved` |
+| Real public system | Test transactions from wallets we control (addresses listed), or replayed in our own forks | counts, links, addresses | `users`, `volume`, `traction` |
+| Break test | Our own break test (we tried to make it fail) | what we tried, how many attempts, what broke and what we fixed | `users`, `testers`, `validated` |
+
+The README and the submission text open their evidence section with one line before any number:
+
+> Evidence, stated plainly: no real users yet; it was built for this hackathon. Instead: <a back-test on <dataset> against <published baseline>>, <test transactions from wallets we control>, <our own break test of <the main claim>>. Each one reruns from the repo with one command.
+
+Then one card per claim:
+
+> Claim: <product> <does k of n <cases>> at <budget>.
+> Evidence type: <label from the table above>, not real users.
+> Data: <dataset, link, licence>, <period>, <n rows>. Baseline: <source> scores <x> on the same split.
+> Result: <y> (95% interval <a> to <b>).
+> Rerun: `<command>` at commit <hash>. Limits: <historical data, no live behaviour; any specific skew>.
+
+Then a short limits paragraph, in numbers: zero real users, the interval, the data's years, and the next real test, with the metric and threshold that would change the conclusion.
+
+## Changes after the first run
+<None yet. Each change: the date, what changed, and why.>
