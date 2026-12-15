@@ -77,7 +77,7 @@ export default function Crible() {
           {saved && <button className="underline" onClick={() => setRun(structuredClone(saved))}>Open the saved example</button>}
         </nav>
       </header>
-      {run.savedNote && <p className="rounded border border-amber-300 bg-amber-50 p-3 text-sm">{run.savedNote}</p>}
+      {run.savedNote && <SavedIntro run={run} onNew={() => { localStorage.removeItem(STORE); setRun(newRun()); }} />}
       <Steps stage={run.stage} />
       {error && <p className="rounded border border-red-300 bg-red-50 p-3 text-sm">{error}</p>}
       {status && <p className="text-sm text-neutral-600" aria-live="polite">{status}</p>}
@@ -221,7 +221,7 @@ function Blind({ run, update }: { run: Run; update: (fn: (r: Run) => Run) => voi
   if (!c) return <p>No screened candidates to check.</p>;
   const set = (cid: string, a: Answer) => update((r) => ({ ...r, blind: { ...r.blind, labels: { ...r.blind.labels, [c.id]: { ...r.blind.labels[c.id], [cid]: a } } } }));
   return (
-    <section className="space-y-3">
+    <section id="blind" className="space-y-3">
       <p>Before you see what the agent decided, judge {sample.length} of the products yourself, from the same evidence it read. This shows you how far to trust its other answers, and where your own criteria are fuzzy.</p>
       <p className="text-sm text-neutral-600">{done} of {sample.length} done · product {i + 1}</p>
       <div className="space-y-2 rounded border p-3">
@@ -409,5 +409,26 @@ function TimeLine({ run }: { run: Run }) {
       Reading and judging all {t.read} products by hand at {MANUAL_MIN_PER_RECORD} min each would take about {m(t.manualMinutes)}.
       <span className="block text-xs text-neutral-600">Estimate, not a measured saving: the {MANUAL_MIN_PER_RECORD} min per record is the measured screening time from a published systematic-review study (SWAR-1, Devane et al., Cochrane Colloquium 2014), not a timing of founders.</span>
     </p>
+  );
+}
+
+function SavedIntro({ run, onNew }: { run: Run; onNew: () => void }) {
+  const f = funnel(run);
+  return (
+    <section className="space-y-3 rounded border p-4">
+      <h2 className="text-xl font-semibold">Who else does what you do?</h2>
+      <p>Crible reads every competing product&apos;s own site, checks it against your definition of a competitor, and shows you where you and the agent disagree.</p>
+      <p className="text-sm text-neutral-600">This is a saved run for: <i>{run.product}</i></p>
+      <ol className="flex flex-wrap items-center gap-2 text-sm">
+        <li className="rounded border px-2 py-1">{f.pages} pages found</li>→
+        <li className="rounded border px-2 py-1">{f.candidates} products named</li>→
+        <li className="rounded border px-2 py-1">{f.read} sites read and screened twice</li>
+      </ol>
+      <p className="text-xs text-neutral-600">{run.savedNote}</p>
+      <div className="flex flex-wrap gap-3">
+        <a href="#blind" className="rounded bg-black px-4 py-2 text-white">Try the blind check on this run</a>
+        <button className="rounded border px-4 py-2" onClick={onNew}>Start your own run</button>
+      </div>
+    </section>
   );
 }
