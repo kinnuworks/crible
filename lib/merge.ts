@@ -34,3 +34,24 @@ export function founderCandidates(known: string[]): Candidate[] {
     hits: [{ url: "", title: "Named by you as a known rival", snippet: "", via: "founder" as const }],
   }));
 }
+
+/**
+ * Orders candidates before the cap: the founder's rivals, then products both the model and the search
+ * found, then model-memory leads and search-only products in turn (each by how many results cite it),
+ * so a page of off-topic listicle results can't push out every on-topic lead.
+ */
+export function rankCandidates(cands: Candidate[], cap: number): Candidate[] {
+  const has = (c: Candidate, v: string) => c.hits.some((h) => h.via === v);
+  const byHits = (a: Candidate, b: Candidate) => b.hits.length - a.hits.length;
+  const founder = cands.filter((c) => c.fromFounder);
+  const rest = cands.filter((c) => !c.fromFounder);
+  const both = rest.filter((c) => has(c, "model") && c.hits.some((h) => h.via !== "model")).sort(byHits);
+  const modelOnly = rest.filter((c) => !both.includes(c) && has(c, "model")).sort(byHits);
+  const webOnly = rest.filter((c) => !both.includes(c) && !has(c, "model")).sort(byHits);
+  const mixed: Candidate[] = [];
+  for (let i = 0; i < Math.max(modelOnly.length, webOnly.length); i++) {
+    if (webOnly[i]) mixed.push(webOnly[i]);
+    if (modelOnly[i]) mixed.push(modelOnly[i]);
+  }
+  return [...founder.sort(byHits), ...both, ...mixed].slice(0, cap);
+}

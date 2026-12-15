@@ -8,7 +8,7 @@ import { POOLS, callJSON, ledgerTotals, type Ledger } from "../lib/llm";
 import { EVAL_EXCLUDED_DOMAINS, readPage, snippetPage } from "../lib/sources";
 import { guardPage } from "../lib/injection";
 import { extractCandidates, gather, guessWebsites, planQueries, recallFromModel } from "../lib/sweep";
-import { dedupeByDomain, pageNamesProduct } from "../lib/merge";
+import { dedupeByDomain, pageNamesProduct, rankCandidates } from "../lib/merge";
 import { SCREEN_BATCH, screenBatch } from "../lib/screen";
 import type { Candidate, Criterion } from "../lib/types";
 import { MAX_CANDIDATES } from "../lib/limits";
@@ -30,7 +30,8 @@ async function crible(c: Cat, ledger: Ledger) {
   let cands: Candidate[] = dedupeByDomain(await recallFromModel(c.product, ledger));
   for (let i = 0; i < hits.length; i += 12) cands = dedupeByDomain([...cands, ...(await extractCandidates(hits.slice(i, i + 12), c.product, ledger))]);
   await guessWebsites(cands, ledger);
-  cands = dedupeByDomain(cands).filter((x) => x.url && !EVAL_EXCLUDED_DOMAINS.some((d) => x.domain.endsWith(d))).sort((a, b) => b.hits.length - a.hits.length).slice(0, MAX_CANDIDATES);
+  cands = dedupeByDomain(cands).filter((x) => x.url && !EVAL_EXCLUDED_DOMAINS.some((d) => x.domain.endsWith(d)));
+  cands = rankCandidates(cands, MAX_CANDIDATES); // same ranking as the app
   for (let i = 0; i < cands.length; i += 5) {
     await Promise.all(cands.slice(i, i + 5).map(async (x) => {
       const p = await readPage(x.url);

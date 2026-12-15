@@ -28,6 +28,21 @@ def agent_answer(c, cid):
     return "unclear"
 
 
+def same(a, b):
+    """Equal after norm, or one name is the other's first or last words (at least 4 letters):
+    "onenote" ~ "microsoft onenote", "roam" ~ "roam research". The same rule scores Crible and the baseline."""
+    if a == b:
+        return True
+    short, long_ = sorted((a, b), key=len)
+    if len(short) < 4:
+        return False
+    return long_.startswith(short + " ") or long_.endswith(" " + short)
+
+
+def matched(key, names):
+    return {k for k in key if any(same(k, n) for n in names)}
+
+
 def included(run, criteria):
     out = []
     for c in run["crible"]["candidates"]:
@@ -54,11 +69,12 @@ def main():
                   for j in ((x.get(k) or {}).get("judgements", [])) if j.get("quote")]
         rows.append({
             "category": c["slug"], "key_n": len(key),
-            "crible_recall": len(key & inc) / len(key), "baseline_recall": len(key & base) / len(key),
-            "crible_found_any": len(key & named) / len(key), "crible_included": len(inc), "baseline_listed": len(base),
+            "crible_recall": len(matched(key, inc)) / len(key), "baseline_recall": len(matched(key, base)) / len(key),
+            "crible_found_any": len(matched(key, named)) / len(key), "crible_included": len(inc), "baseline_listed": len(base),
             "quotes_shown": len(quotes), "quotes_verbatim": sum(1 for j in quotes if j.get("quoteOk")),
-            "both_hits": ";".join(sorted(key & inc & base)), "only_crible": ";".join(sorted((key & inc) - base)),
-            "only_baseline": ";".join(sorted((key & base) - inc)),
+            "both_hits": ";".join(sorted(matched(key, inc) & matched(key, base))),
+            "only_crible": ";".join(sorted(matched(key, inc) - matched(key, base))),
+            "only_baseline": ";".join(sorted(matched(key, base) - matched(key, inc))),
         })
     if not rows:
         return 1
