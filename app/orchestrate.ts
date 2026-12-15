@@ -4,6 +4,7 @@
 import type { CallRow, Run } from "@/lib/run";
 import type { Candidate } from "@/lib/types";
 import { dedupeByDomain } from "@/lib/merge";
+import { MAX_CANDIDATES } from "@/lib/limits";
 
 export class Paused extends Error {}
 
@@ -42,14 +43,21 @@ export async function advance(run: Run, update: Update, log: (s: string) => void
     update((r) => ({ ...r, hits: result.hits, searchLog: result.log }));
     run = { ...run, hits: result.hits };
   }
-  if (run.candidates.length === 0) {
-    let cands: Candidate[] = [];
-    for (let i = 0; i < run.hits.length; i += 12) {
+  const extracted = run.extracted ?? (run.candidates.length ? run.hits.length : 0);
+  if (extracted < run.hits.length) {
+    let cands = run.candidates;
+    for (let i = extracted; i < run.hits.length; i += 12) {
       log(`Naming the products in search results ${i + 1}-${Math.min(i + 12, run.hits.length)} of ${run.hits.length}`);
       const { result, calls } = await post<{ candidates: Candidate[] }>("/api/extract", { hits: run.hits.slice(i, i + 12), product: run.product }, groqKey);
       addCalls(calls);
       cands = dedupeByDomain([...cands, ...result.candidates]);
+      const done = Math.min(i + 12, run.hits.length);
+      update((r) => ({ ...r, candidates: cands, extracted: done })); // saved after every chunk, so a pause loses nothing
     }
+    run = { ...run, candidates: cands, extracted: run.hits.length };
+  }
+  if (!run.sitesLooked) {
+    let cands = run.candidates;
     const missing = cands.filter((c) => !c.url);
     for (let i = 0; i < missing.length; i += 25) {
       log(`Looking up the sites of ${missing.length} products named without a link`);
@@ -63,9 +71,9 @@ export async function advance(run: Run, update: Update, log: (s: string) => void
     cands = dedupeByDomain(cands).filter((c) => c.url)
       .map((c) => ({ ...c, fromFounder: knownLower.some((k) => c.name.toLowerCase().includes(k)) }))
       .sort((a, b) => Number(b.fromFounder) - Number(a.fromFounder) || b.hits.length - a.hits.length)
-      .slice(0, 40);
-    update((r) => ({ ...r, candidates: cands }));
-    run = { ...run, candidates: cands };
+      .slice(0, MAX_CANDIDATES);
+    update((r) => ({ ...r, candidates: cands, sitesLooked: true }));
+    run = { ...run, candidates: cands, sitesLooked: true };
   }
   const toRead = run.candidates.filter((c) => !c.page);
   for (let i = 0; i < toRead.length; i += 5) {

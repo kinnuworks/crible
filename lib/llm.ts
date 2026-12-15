@@ -5,7 +5,7 @@
 import "server-only";
 
 export type Provider = "groq" | "openrouter";
-export type ModelRef = { provider: Provider; model: string; family: string; maxOut?: number; minGapMs?: number };
+export type ModelRef = { provider: Provider; model: string; family: string; maxOut?: number; minGapMs?: number; plainText?: boolean };
 export type Msg = { role: "system" | "user" | "assistant"; content: string };
 export type CallRecord = {
   provider: Provider; model: string; family: string; purpose: string;
@@ -24,7 +24,7 @@ export const POOLS: Record<"screenA" | "screenB" | "work", ModelRef[]> = {
     { provider: "openrouter", model: "google/gemma-4-31b-it:free", family: "Google Gemma" },
   ],
   work: [
-    { provider: "groq", model: "openai/gpt-oss-20b", family: "OpenAI gpt-oss" },
+    { provider: "groq", model: "openai/gpt-oss-20b", family: "OpenAI gpt-oss", plainText: true }, // its JSON mode rejects most long lists
     { provider: "groq", model: "openai/gpt-oss-120b", family: "OpenAI gpt-oss" },
     { provider: "openrouter", model: "z-ai/glm-5.3:free", family: "Zhipu GLM" },
   ],
@@ -62,7 +62,7 @@ function extractJson(text: string): unknown {
 
 async function callOnce(ref: ModelRef, messages: Msg[], maxTokens: number, groqKey?: string) {
   const body: Record<string, unknown> = { model: ref.model, messages, max_tokens: Math.min(maxTokens, ref.maxOut ?? maxTokens), temperature: 0 };
-  if (ref.provider === "groq") body.response_format = { type: "json_object" };
+  if (ref.provider === "groq" && !ref.plainText) body.response_format = { type: "json_object" };
   const res = await fetch(ENDPOINT[ref.provider], {
     method: "POST",
     headers: { Authorization: `Bearer ${keyFor(ref.provider, groqKey)}`, "Content-Type": "application/json" },
@@ -72,19 +72,38 @@ async function callOnce(ref: ModelRef, messages: Msg[], maxTokens: number, groqK
   if (res.status === 429 || res.status === 402) {
     throw new QuotaError(`${ref.provider} ${ref.model}: ${res.status} ${(await res.text()).slice(0, 200)}`, retryAfter(res.headers));
   }
+  if (ref.provider === "groq") learnLimits(ref.model, res.headers);
+  if (res.status === 400 && ref.provider === "groq") {
+    // Groq's JSON mode rejects output it can't validate but returns it as failed_generation;
+    // often it is valid JSON with a stray character, which extractJson can still read.
+    const err = await res.json().catch(() => null);
+    const gen: string | undefined = err?.error?.failed_generation;
+    if (gen) return { text: gen, usage: { prompt: 0, completion: 0 }, recovered: true };
+    throw new Error(`${ref.provider} ${ref.model}: HTTP 400 ${JSON.stringify(err).slice(0, 200)}`);
+  }
   if (!res.ok) throw new Error(`${ref.provider} ${ref.model}: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
   const j = await res.json();
   const text: string = j.choices?.[0]?.message?.content ?? "";
-  return { text, usage: { prompt: j.usage?.prompt_tokens ?? 0, completion: j.usage?.completion_tokens ?? 0 } };
+  return { text, usage: { prompt: j.usage?.prompt_tokens ?? 0, completion: j.usage?.completion_tokens ?? 0 }, recovered: false };
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-// Free tiers allow about 8,000 tokens a minute per model. Pacing requests inside that
-// budget is cheaper than hitting the limit and waiting out a refusal.
-const TPM_BUDGET = 7000;
-const recent = new Map<string, { t: number; tokens: number }[]>();
+// Free tiers allow about 8,000 tokens a minute per model. Groq reports what is left and when it
+// refills in every response, so each request waits only as long as the provider says it must.
+type Limits = { tokensLeft: number; refillAt: number };
+const limits = new Map<string, Limits>();
 const lastCall = new Map<string, number>();
+const dur = (s: string | null): number => {
+  if (!s) return 0;
+  let ms = 0;
+  for (const [, n, u] of s.matchAll(/([\d.]+)(ms|s|m|h)/g)) ms += Number(n) * ({ ms: 1, s: 1000, m: 60_000, h: 3_600_000 } as Record<string, number>)[u];
+  return ms;
+};
+function learnLimits(model: string, h: Headers) {
+  const left = h.get("x-ratelimit-remaining-tokens");
+  if (left !== null) limits.set(model, { tokensLeft: Number(left), refillAt: Date.now() + dur(h.get("x-ratelimit-reset-tokens")) });
+}
 async function pace(ref: ModelRef, estTokens: number) {
   if (ref.provider !== "groq") return;
   if (ref.minGapMs) {
@@ -92,17 +111,16 @@ async function pace(ref: ModelRef, estTokens: number) {
     if (wait > 0) await sleep(wait);
     lastCall.set(ref.model, Date.now());
   }
-  for (;;) {
-    const now = Date.now();
-    const win = (recent.get(ref.model) ?? []).filter((x) => now - x.t < 60_000);
-    recent.set(ref.model, win);
-    const used = win.reduce((s, x) => s + x.tokens, 0);
-    if (used + estTokens <= TPM_BUDGET || win.length === 0) { win.push({ t: now, tokens: estTokens }); return; }
-    await sleep(Math.max(1000, 60_000 - (now - win[0].t) + 250));
+  const l = limits.get(ref.model);
+  if (l && l.tokensLeft < estTokens && l.refillAt > Date.now()) {
+    // the bucket refills gradually; wait for the share this request needs, at most until a full refill
+    const need = Math.min(1, (estTokens - l.tokensLeft) / 8000);
+    await sleep(Math.min(l.refillAt - Date.now(), 60_000 * need) + 250);
   }
+  if (l) l.tokensLeft -= estTokens; // claimed until the next response corrects it
 }
 const estimate = (messages: Msg[], maxTokens: number) =>
-  Math.ceil(messages.reduce((s, m) => s + m.content.length, 0) / 3.2) + Math.min(maxTokens, 1500);
+  Math.ceil(messages.reduce((s, m) => s + m.content.length, 0) / 3.6) + Math.min(maxTokens, 1200);
 
 /** Ask a pool for JSON. Tries each model in order; a short rate-limit wait is
  *  retried on the same model, a long one moves to the next model. Throws when
@@ -116,9 +134,9 @@ export async function callJSON<T = unknown>(
       await pace(ref, estimate(messages, opts.maxTokens ?? 4000));
       const t0 = Date.now();
       try {
-        const { text, usage } = await callOnce(ref, messages, opts.maxTokens ?? 4000, opts.groqKey);
+        const { text, usage, recovered } = await callOnce(ref, messages, opts.maxTokens ?? 4000, opts.groqKey);
         const data = extractJson(text) as T;
-        opts.ledger.calls.push({ ...ref, purpose: opts.purpose, promptTokens: usage.prompt, completionTokens: usage.completion, ms: Date.now() - t0, ok: true });
+        opts.ledger.calls.push({ ...ref, purpose: recovered ? `${opts.purpose} (JSON recovered)` : opts.purpose, promptTokens: usage.prompt, completionTokens: usage.completion, ms: Date.now() - t0, ok: true });
         return { data, ref };
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);

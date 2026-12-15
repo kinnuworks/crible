@@ -1,0 +1,230 @@
+{
+ "note": "Fixed before any back-test run (15 Dec 2026). The same template writes every category's product line and criteria; only the job words differ. The building slice may be opened; the test slice is run once at the end.",
+ "criteria_template": [
+  "Same job: its main purpose is {job}",
+  "Is a software product or service someone can use or buy, not a list, article, consultancy or hardware",
+  "Serves the same users: people or organisations who need {job}"
+ ],
+ "categories": [
+  {
+   "slug": "note-taking",
+   "wikipedia_title": "Comparison_of_note-taking_software",
+   "oldid": 1386024619,
+   "split": "build",
+   "product": "A note-taking app for people and teams to write, organise and search their notes",
+   "criteria": [
+    {
+     "id": "c1",
+     "text": "Same job: its main purpose is note-taking"
+    },
+    {
+     "id": "c2",
+     "text": "Is a software product or service someone can use or buy, not a list, article, consultancy or hardware"
+    },
+    {
+     "id": "c3",
+     "text": "Serves the same users: people or organisations who need note-taking"
+    }
+   ],
+   "baseline_prompt": "List every software product that competes in: A note-taking app for people and teams to write, organise and search their notes. Up to 80 names, one per line."
+  },
+  {
+   "slug": "wiki",
+   "wikipedia_title": "Comparison_of_wiki_software",
+   "oldid": 1384607692,
+   "split": "build",
+   "product": "Wiki software that lets a team or community write and link shared pages",
+   "criteria": [
+    {
+     "id": "c1",
+     "text": "Same job: its main purpose is wiki"
+    },
+    {
+     "id": "c2",
+     "text": "Is a software product or service someone can use or buy, not a list, article, consultancy or hardware"
+    },
+    {
+     "id": "c3",
+     "text": "Serves the same users: people or organisations who need wiki"
+    }
+   ],
+   "baseline_prompt": "List every software product that competes in: Wiki software that lets a team or community write and link shared pages. Up to 80 names, one per line."
+  },
+  {
+   "slug": "survey",
+   "wikipedia_title": "Comparison_of_survey_software",
+   "oldid": 1391035879,
+   "split": "build",
+   "product": "Survey software for building questionnaires, collecting responses and analysing them",
+   "criteria": [
+    {
+     "id": "c1",
+     "text": "Same job: its main purpose is survey"
+    },
+    {
+     "id": "c2",
+     "text": "Is a software product or service someone can use or buy, not a list, article, consultancy or hardware"
+    },
+    {
+     "id": "c3",
+     "text": "Serves the same users: people or organisations who need survey"
+    }
+   ],
+   "baseline_prompt": "List every software product that competes in: Survey software for building questionnaires, collecting responses and analysing them. Up to 80 names, one per line."
+  },
+  {
+   "slug": "project-management",
+   "wikipedia_title": "Comparison_of_project_management_software",
+   "oldid": 1388861853,
+   "split": "test",
+   "product": "Project management software for planning tasks, schedules and resources for a team",
+   "criteria": [
+    {
+     "id": "c1",
+     "text": "Same job: its main purpose is project management"
+    },
+    {
+     "id": "c2",
+     "text": "Is a software product or service someone can use or buy, not a list, article, consultancy or hardware"
+    },
+    {
+     "id": "c3",
+     "text": "Serves the same users: people or organisations who need project management"
+    }
+   ],
+   "baseline_prompt": "List every software product that competes in: Project management software for planning tasks, schedules and resources for a team. Up to 80 names, one per line."
+  },
+  {
+   "slug": "crm",
+   "wikipedia_title": "Comparison_of_CRM_systems",
+   "oldid": 1390277477,
+   "split": "test",
+   "product": "A CRM system that tracks a company's customers, contacts, deals and sales pipeline",
+   "criteria": [
+    {
+     "id": "c1",
+     "text": "Same job: its main purpose is customer relationship management (CRM)"
+    },
+    {
+     "id": "c2",
+     "text": "Is a software product or service someone can use or buy, not a list, article, consultancy or hardware"
+    },
+    {
+     "id": "c3",
+     "text": "Serves the same users: people or organisations who need customer relationship management (CRM)"
+    }
+   ],
+   "baseline_prompt": "List every software product that competes in: A CRM system that tracks a company's customers, contacts, deals and sales pipeline. Up to 80 names, one per line."
+  },
+  {
+   "slug": "web-conferencing",
+   "wikipedia_title": "Comparison_of_web_conferencing_software",
+   "oldid": 1388232870,
+   "split": "test",
+   "product": "Web conferencing software for online meetings with video, audio and screen sharing",
+   "criteria": [
+    {
+     "id": "c1",
+     "text": "Same job: its main purpose is web conferencing"
+    },
+    {
+     "id": "c2",
+     "text": "Is a software product or service someone can use or buy, not a list, article, consultancy or hardware"
+    },
+    {
+     "id": "c3",
+     "text": "Serves the same users: people or organisations who need web conferencing"
+    }
+   ],
+   "baseline_prompt": "List every software product that competes in: Web conferencing software for online meetings with video, audio and screen sharing. Up to 80 names, one per line."
+  },
+  {
+   "slug": "time-tracking",
+   "wikipedia_title": "Comparison_of_time-tracking_software",
+   "oldid": 1376230203,
+   "split": "test",
+   "product": "Time-tracking software that records the hours people spend on tasks and projects",
+   "criteria": [
+    {
+     "id": "c1",
+     "text": "Same job: its main purpose is time tracking"
+    },
+    {
+     "id": "c2",
+     "text": "Is a software product or service someone can use or buy, not a list, article, consultancy or hardware"
+    },
+    {
+     "id": "c3",
+     "text": "Serves the same users: people or organisations who need time tracking"
+    }
+   ],
+   "baseline_prompt": "List every software product that competes in: Time-tracking software that records the hours people spend on tasks and projects. Up to 80 names, one per line."
+  },
+  {
+   "slug": "accounting",
+   "wikipedia_title": "Comparison_of_accounting_software",
+   "oldid": 1385187166,
+   "split": "test",
+   "product": "Accounting software for keeping a business's books, invoices and financial reports",
+   "criteria": [
+    {
+     "id": "c1",
+     "text": "Same job: its main purpose is accounting"
+    },
+    {
+     "id": "c2",
+     "text": "Is a software product or service someone can use or buy, not a list, article, consultancy or hardware"
+    },
+    {
+     "id": "c3",
+     "text": "Serves the same users: people or organisations who need accounting"
+    }
+   ],
+   "baseline_prompt": "List every software product that competes in: Accounting software for keeping a business's books, invoices and financial reports. Up to 80 names, one per line."
+  },
+  {
+   "slug": "online-backup",
+   "wikipedia_title": "Comparison_of_online_backup_services",
+   "oldid": 1379938352,
+   "split": "test",
+   "product": "An online backup service that copies a user's files to remote storage automatically",
+   "criteria": [
+    {
+     "id": "c1",
+     "text": "Same job: its main purpose is online backup"
+    },
+    {
+     "id": "c2",
+     "text": "Is a software product or service someone can use or buy, not a list, article, consultancy or hardware"
+    },
+    {
+     "id": "c3",
+     "text": "Serves the same users: people or organisations who need online backup"
+    }
+   ],
+   "baseline_prompt": "List every software product that competes in: An online backup service that copies a user's files to remote storage automatically. Up to 80 names, one per line."
+  },
+  {
+   "slug": "file-hosting",
+   "wikipedia_title": "Comparison_of_file_hosting_services",
+   "oldid": 1391506203,
+   "split": "test",
+   "product": "A file hosting service where users store files online and share them",
+   "criteria": [
+    {
+     "id": "c1",
+     "text": "Same job: its main purpose is file hosting"
+    },
+    {
+     "id": "c2",
+     "text": "Is a software product or service someone can use or buy, not a list, article, consultancy or hardware"
+    },
+    {
+     "id": "c3",
+     "text": "Serves the same users: people or organisations who need file hosting"
+    }
+   ],
+   "baseline_prompt": "List every software product that competes in: A file hosting service where users store files online and share them. Up to 80 names, one per line."
+  }
+ ]
+}

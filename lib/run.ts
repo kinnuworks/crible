@@ -13,6 +13,8 @@ export type Run = {
   criteria: Criterion[]; lockedAt?: string; criteriaHash?: string; revisions: Revision[];
   queries: string[]; searchLog: string[]; hits: SourceHit[];
   candidates: Candidate[];
+  extracted?: number; // search results already turned into candidates
+  sitesLooked?: boolean; // the site lookup for products named without a link is done
   blind: { sample: string[]; labels: Record<string, FounderLabel>; revealedAt?: string };
   picks: Record<string, Pick>; statusQuo: string;
   calls: CallRow[];

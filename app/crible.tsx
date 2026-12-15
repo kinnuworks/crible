@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   agentAnswer, agreementByCriterion, budget, drawSample, funnel, hashCriteria, newRun, toCSV, toMarkdown, verdict,
   type Run,
@@ -24,6 +24,7 @@ export default function Crible({ saved }: { saved: Run | null }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [groqKey, setGroqKey] = useState("");
+  const running = useRef(false);
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
@@ -49,10 +50,12 @@ export default function Crible({ saved }: { saved: Run | null }) {
   if (!run) return <main className="p-8">Loading…</main>;
 
   const go = async (fn: () => Promise<void>) => {
+    if (running.current) return; // one step loop at a time, even if a button or effect fires twice
+    running.current = true;
     setBusy(true); setError("");
     try { await fn(); setStatus(""); }
     catch (e) { setError(e instanceof Paused ? `Paused: ${e.message}` : String(e)); }
-    finally { setBusy(false); }
+    finally { running.current = false; setBusy(false); }
   };
 
   return (
