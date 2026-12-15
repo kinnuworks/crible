@@ -52,4 +52,6 @@ Then one card per claim:
 Then a short limits paragraph, in numbers: zero real users, the interval, the data's years, and the next real test, with the metric and threshold that would change the conclusion.
 
 ## Changes after the first run
-<None yet. Each change: the date, what changed, and why.>
+- 15 Dec 2026 ~18:45 IST, after the first building-slice run (survey only: Crible 0.23 vs baseline 0.69): Crible's sweep adds two candidate sources the app already promised or that a founder would use: the products an AI model names from memory (each still read and screened like any other) and the founder's known rivals (none in the back-test, where the known list is empty). The candidate cap rose from 40 to 60. Reason: the first run showed search alone missed most list products. The metric, data, baseline, success rule and the test slice are unchanged, and the test slice is still unopened.
+- 15 Dec 2026 ~18:47 IST: in the back-test only, screen A is pinned to the same model as the baseline (openai/gpt-oss-120b) and waits for free quota instead of falling back to other models, so both arms use the same model. Reason: on the first run the fallback model failed on most batches.
+- 15 Dec 2026 ~19:05 IST: lines on a fetched page that address an AI model are removed before screening (an injection guard). Expected effect on recall: none, unless a listed product's page carries such lines.

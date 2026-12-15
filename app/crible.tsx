@@ -212,6 +212,11 @@ function Evidence({ c, criteria }: { c: Candidate; criteria: string[] }) {
       <p className="mb-1 text-xs text-neutral-600">
         {c.page?.kind === "snippets" ? "The site couldn't be read; these are search snippets about it." : "The excerpt of the site both models read."}
       </p>
+      {!!c.page?.injected?.length && (
+        <p className="mb-1 text-xs text-red-700" title={c.page.injected.join("\n")}>
+          This page had {c.page.injected.length} line{c.page.injected.length > 1 ? "s" : ""} addressed to AI models. They were removed before either model read it.
+        </p>
+      )}
       {text}
     </div>
   );

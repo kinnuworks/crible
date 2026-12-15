@@ -6,6 +6,7 @@ import fs from "node:fs";
 import "../tests/setup-env";
 import { POOLS, callJSON, ledgerTotals, type Ledger } from "../lib/llm";
 import { EVAL_EXCLUDED_DOMAINS, readPage, snippetPage } from "../lib/sources";
+import { guardPage } from "../lib/injection";
 import { extractCandidates, gather, guessWebsites, planQueries, recallFromModel } from "../lib/sweep";
 import { dedupeByDomain, pageNamesProduct } from "../lib/merge";
 import { SCREEN_BATCH, screenBatch } from "../lib/screen";
@@ -30,7 +31,7 @@ async function crible(c: Cat, ledger: Ledger) {
   for (let i = 0; i < cands.length; i += 5) {
     await Promise.all(cands.slice(i, i + 5).map(async (x) => {
       const p = await readPage(x.url);
-      x.page = p.ok && pageNamesProduct(x.name, p.text) ? { ...p, kind: "site" } : snippetPage(x.name, x.hits.slice(0, 5));
+      x.page = guardPage(p.ok && pageNamesProduct(x.name, p.text) ? { ...p, kind: "site" as const } : snippetPage(x.name, x.hits.slice(0, 5)));
     }));
   }
   const read = cands.filter((x) => x.page?.ok);
