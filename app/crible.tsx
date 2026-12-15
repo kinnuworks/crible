@@ -337,7 +337,14 @@ function Results({ run, update }: { run: Run; update: (fn: (r: Run) => Run) => v
         <li className="rounded border px-2 py-1">{f.exclude} excluded, each with a reason</li>
       </ol>
       <div className="grid gap-3 md:grid-cols-2 text-sm">
-        <div className="rounded border p-3"><b>You already knew:</b> {knownFound.map(({ k, hit }) => `${k}${hit ? "" : " (not found by the search)"}`).join(", ") || "none listed"}</div>
+        <div className="rounded border p-3"><b>You already knew:</b>{" "}
+          {knownFound.length === 0 ? "none listed" : knownFound.map(({ k, hit }) => {
+            if (!hit) return `${k} (no site found)`;
+            const v = verdict(run, hit);
+            const why = v === "exclude" ? reasonFor(run, hit) : null;
+            return `${k} (${v === "include" ? "meets every criterion" : v === "exclude" ? `fails ${why?.criterionId ?? "a criterion"}` : v === "not read" ? "site not readable" : "needs your call"})`;
+          }).join(", ")}
+        </div>
         <div className="rounded border p-3"><b>New to you, meeting every criterion:</b> {newIncluded.map((c) => c.name).join(", ") || "none"}</div>
       </div>
       <TimeLine run={run} />
