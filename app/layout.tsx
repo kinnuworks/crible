@@ -1,29 +1,35 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import Script from "next/script";
+import { Figtree, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import "./design/base.css";
+import "./design/components.css";
+import "./design/theme.css";
+import "./design/crible.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+// Operate's grotesk (free match Figtree) and its Geist Mono labels
+const sans = Figtree({ subsets: ["latin"], variable: "--font-a-sans" });
+const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-a-mono" });
 
 export const metadata: Metadata = {
   title: "Crible: find every competitor, decide which ones count",
   description: "Lists every product that could compete with yours, checks each one against your own criteria with quotes from its site, and shows where you and the agent disagree.",
+  metadataBase: new URL("https://crible-taupe.vercel.app"),
+  openGraph: { images: [{ url: "/design/og.png", width: 1200, height: 630, alt: "Crible's blind-check reveal: agreement on one criterion and the products where the founder and the agent split, with quotes" }] },
+  twitter: { card: "summary_large_image", images: ["/design/og.png"] },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${sans.variable} ${mono.variable}`}
+      suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body>
+        <Script src="/design/runtime.js" strategy="beforeInteractive" />
+        {children}
+      </body>
     </html>
   );
 }
