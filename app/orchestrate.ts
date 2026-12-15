@@ -6,7 +6,25 @@ import type { Candidate } from "@/lib/types";
 import { dedupeByDomain } from "@/lib/merge";
 import { MAX_CANDIDATES } from "@/lib/limits";
 
-export class Paused extends Error {}
+export class Paused extends Error {
+  constructor(msg: string, readonly quota = false, readonly calls: CallRow[] = []) { super(msg); }
+}
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Free per-minute limits refill within a minute, so a quota refusal waits and tries again
+ *  (up to about four minutes) before the run pauses for the founder. */
+let recordCalls: (calls: CallRow[]) => void = () => {};
+async function withRefill<T>(fn: () => Promise<T>, log: (s: string) => void): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try { return await fn(); }
+    catch (e) {
+      if (e instanceof Paused) recordCalls(e.calls); // refused calls count in the run's budget too
+      if (!(e instanceof Paused) || !e.quota || attempt >= 5) throw e;
+      for (let s = 40; s > 0; s -= 5) { log(`Free per-minute limit reached; trying again in ${s} s`); await wait(5000); }
+    }
+  }
+}
 
 async function post<T>(path: string, body: unknown, groqKey?: string): Promise<{ result: T; calls: CallRow[] }> {
   const res = await fetch(path, {
@@ -15,7 +33,7 @@ async function post<T>(path: string, body: unknown, groqKey?: string): Promise<{
     body: JSON.stringify(body),
   });
   const j = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
-  if (!res.ok) throw new Paused(j.error ?? `HTTP ${res.status}`);
+  if (!res.ok) throw new Paused(j.error ?? `HTTP ${res.status}`, Boolean(j.quota) || res.status === 429, j.calls ?? []);
   return j;
 }
 
@@ -29,6 +47,7 @@ const SCREEN_BATCH = 3;
 
 export async function advance(run: Run, update: Update, log: (s: string) => void, groqKey?: string): Promise<void> {
   const addCalls = (calls: CallRow[]) => update((r) => ({ ...r, calls: [...r.calls, ...(calls ?? [])] }));
+  recordCalls = addCalls;
 
   if (run.queries.length === 0) {
     log("Writing search queries");
@@ -48,7 +67,7 @@ export async function advance(run: Run, update: Update, log: (s: string) => void
     let cands = run.candidates;
     for (let i = extracted; i < run.hits.length; i += 12) {
       log(`Naming the products in search results ${i + 1}-${Math.min(i + 12, run.hits.length)} of ${run.hits.length}`);
-      const { result, calls } = await post<{ candidates: Candidate[] }>("/api/extract", { hits: run.hits.slice(i, i + 12), product: run.product }, groqKey);
+      const { result, calls } = await withRefill(() => post<{ candidates: Candidate[] }>("/api/extract", { hits: run.hits.slice(i, i + 12), product: run.product }, groqKey), log);
       addCalls(calls);
       cands = dedupeByDomain([...cands, ...result.candidates]);
       const done = Math.min(i + 12, run.hits.length);
@@ -90,8 +109,8 @@ export async function advance(run: Run, update: Update, log: (s: string) => void
     for (let i = 0; i < todo.length; i += SCREEN_BATCH) {
       const batch = todo.slice(i, i + SCREEN_BATCH);
       log(`Screen ${which}: ${Math.min(i + SCREEN_BATCH, todo.length)} of ${todo.length}`);
-      const { result, calls } = await post<{ screens: Record<string, Candidate["screenA"]> }>(
-        "/api/screen", { which, product: run.product, criteria: run.criteria, candidates: batch }, groqKey);
+      const { result, calls } = await withRefill(() => post<{ screens: Record<string, Candidate["screenA"]> }>(
+        "/api/screen", { which, product: run.product, criteria: run.criteria, candidates: batch }, groqKey), log);
       addCalls(calls);
       update((r) => ({ ...r, candidates: r.candidates.map((c) => (result.screens[c.id] ? { ...c, [key]: result.screens[c.id] } : c)) }));
     }
@@ -109,8 +128,8 @@ export async function rescreenCriterion(run: Run, criterionId: string, update: U
     for (let i = 0; i < todo.length; i += SCREEN_BATCH) {
       const batch = todo.slice(i, i + SCREEN_BATCH);
       log(`Re-screening ${crit[0]?.id} (${which}): ${Math.min(i + SCREEN_BATCH, todo.length)} of ${todo.length}`);
-      const { result, calls } = await post<{ screens: Record<string, Candidate["screenA"]> }>(
-        "/api/screen", { which, product: run.product, criteria: crit, candidates: batch }, groqKey);
+      const { result, calls } = await withRefill(() => post<{ screens: Record<string, Candidate["screenA"]> }>(
+        "/api/screen", { which, product: run.product, criteria: crit, candidates: batch }, groqKey), log);
       update((r) => ({
         ...r, calls: [...r.calls, ...(calls ?? [])],
         candidates: r.candidates.map((c) => {

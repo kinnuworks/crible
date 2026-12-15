@@ -32,6 +32,7 @@ export async function handle<T>(req: Request, work: (body: T, ledger: Ledger, gr
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     const quota = e instanceof QuotaError;
+    console.warn(`[${new URL(req.url).pathname}] ${quota ? "quota" : "error"}: ${msg.slice(0, 600)}`);
     return Response.json(
       { error: quota ? "The free model quota is used up for now. Wait a few minutes, or add your own free Groq key." : msg.slice(0, 300), quota, calls: ledger.calls },
       { status: quota ? 503 : 500 },

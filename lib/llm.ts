@@ -5,7 +5,7 @@
 import "server-only";
 
 export type Provider = "groq" | "openrouter";
-export type ModelRef = { provider: Provider; model: string; family: string; maxOut?: number; minGapMs?: number; plainText?: boolean; reasoning?: "low" | "medium" | "high" };
+export type ModelRef = { provider: Provider; model: string; family: string; maxOut?: number; minGapMs?: number; plainText?: boolean; reasoning?: "none" | "low" | "medium" | "high" };
 export type Msg = { role: "system" | "user" | "assistant"; content: string };
 export type CallRecord = {
   provider: Provider; model: string; family: string; purpose: string;
@@ -20,7 +20,7 @@ export const POOLS: Record<"screenA" | "screenB" | "work", ModelRef[]> = {
     { provider: "openrouter", model: "nvidia/nemotron-3.5-super-vl:free", family: "NVIDIA Nemotron" },
   ],
   screenB: [
-    { provider: "groq", model: "qwen/qwen3.8-27b", family: "Alibaba Qwen", maxOut: 1000, minGapMs: 25_000 }, // its free tier caps output tokens per minute
+    { provider: "groq", model: "qwen/qwen3.8-27b", family: "Alibaba Qwen", maxOut: 1000, minGapMs: 12_000, reasoning: "none" }, // its free tier caps output tokens per minute, and hidden thinking counts as output
     { provider: "openrouter", model: "google/gemma-4-31b-it:free", family: "Google Gemma" },
   ],
   work: [
@@ -71,7 +71,7 @@ async function callOnce(ref: ModelRef, messages: Msg[], maxTokens: number, groqK
     signal: AbortSignal.timeout(120_000),
   });
   if (res.status === 429 || res.status === 402) {
-    throw new QuotaError(`${ref.provider} ${ref.model}: ${res.status} ${(await res.text()).slice(0, 200)}`, retryAfter(res.headers));
+    throw new QuotaError(`${ref.provider} ${ref.model}: ${res.status} ${(await res.text()).replace(/organization `[^`]*`/, "organization").slice(0, 400)}`, retryAfter(res.headers));
   }
   if (ref.provider === "groq") learnLimits(ref.model, res.headers);
   if (res.status === 400 && ref.provider === "groq") {
@@ -141,7 +141,7 @@ export async function callJSON<T = unknown>(
         return { data, ref };
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
-        opts.ledger.calls.push({ ...ref, purpose: opts.purpose, promptTokens: 0, completionTokens: 0, ms: Date.now() - t0, ok: false, error: msg.slice(0, 200) });
+        opts.ledger.calls.push({ ...ref, purpose: opts.purpose, promptTokens: 0, completionTokens: 0, ms: Date.now() - t0, ok: false, error: msg.slice(0, 400) });
         errors.push(msg);
         if (e instanceof QuotaError) {
           const wait = e.retryAfterMs ?? 15_000;

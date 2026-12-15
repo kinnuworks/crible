@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Crible
 
-## Getting Started
+Crible finds every product that could compete with yours, checks each one against your own definition of a competitor with quotes from its own site, and then shows you where you and the agent disagree.
 
-First, run the development server:
+It is an agent because the slow part of a competitor list is many small steps of reading and judging, and it is built so that the founder makes the calls that matter: what counts as a competitor, and which rivals matter most. The founder screens a blind sample before seeing any of the agent's answers.
+
+Live app: (link added at deploy) · Demo video: (link added at submission)
+
+## Try it in 30 seconds
+1. Open the live app. It opens on a saved run (an uptime-monitoring product, 40 products read and screened twice).
+2. Label a few products in the blind check: yes, no or "can't tell" for each criterion, from the same page text the agent read.
+3. Press "Show me where we split" to see agreement per criterion and every product you and the agent read differently.
+4. Or start your own run: describe your product, write three criteria, lock them, and wait a few minutes.
+
+## How it works
+See [docs/architecture.md](docs/architecture.md) for the diagram. In short:
+1. You describe the product, list the rivals you already know, and write three to five inclusion criteria. They are locked with a time and a SHA-256 fingerprint before any result exists.
+2. The agent writes search queries, searches the web and Hacker News, and names the products each result mentions. A name the result never mentions is dropped in code.
+3. It reads each product's own site. A page that never names the product is treated as the wrong site, and the search snippets are used instead, labelled as such.
+4. Two models from different families screen every product on every criterion, separately, each answer with a quote. Code checks every quote against the page; a yes or no whose quote isn't on the page becomes "unclear".
+5. You label a blind sample of 15. Then Crible shows agreement per criterion with a 95% interval, and every split.
+6. Rewrite a fuzzy criterion and only that criterion is checked again; the change is logged after the lock.
+7. You get the funnel, the evidence table, your picks of the closest rivals, and a Markdown or CSV export.
+
+## Run it yourself
+Requires Node 20+ and free keys: Groq (free tier), OpenRouter (free models, $0 credit limit) and Tavily (free plan).
 
 ```bash
+npm install
+cp .env.example .env.local   # then add GROQ_API_KEY, OPENROUTER_API_KEY, TAVILY_API_KEY
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Checks: `./check.sh` (types, lint, unit and live tests, the browser demo path).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Required sections
+- [AI Disclosure Statement](docs/ai-disclosure.md)
+- [Time-Saved Report](docs/time-saved.md)
+- [Human Judgment](docs/human-judgment.md)
+- [Responsible AI](docs/responsible-ai.md)
+- [Architecture](docs/architecture.md)
+- [Evidence: back-test plan, fixed before any run](evidence/EVAL_PLAN.md)
