@@ -12,7 +12,7 @@ test("saved example: blind check, reveal, landscape, export", async ({ page }) =
   await expect(progress).toBeVisible();
   const total = Number((await progress.textContent())!.match(/of (\d+) done/)![1]);
   for (let i = 0; i < total; i++) {
-    const rows = page.locator("section .flex.flex-wrap.items-center");
+    const rows = page.locator("#blind .flex.flex-wrap.items-center");
     const n = await rows.count();
     for (let r = 0; r < n; r++) await rows.nth(r).getByRole("button").nth(r % 2).click();
     if (i < total - 1) await page.getByRole("button", { name: "Next" }).click();
