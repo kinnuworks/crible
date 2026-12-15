@@ -297,3 +297,11 @@ body {
   .cr-card__head, .cr-card__criteria, .cr-evidence { padding-inline: var(--s-4); }
   .cr-push { margin-left: 0; }
 }
+
+/* saved-run label above the stepper, and the one-sentence intro on phones (stranger test, 16 Dec) */
+.cr-steps__label { font-family: var(--font-ui); font-size: var(--fs-small); color: var(--ink-3); margin-bottom: var(--s-2); }
+.cr-why--short { display: none; }
+@media (max-width: 600px) {
+  .cr-why--long { display: none; }
+  .cr-why--short { display: block; }
+}

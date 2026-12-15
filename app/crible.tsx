@@ -88,15 +88,19 @@ export default function Crible({ intro }: { intro?: Intro }) {
   return (
     <div className="cr-shell" data-stage={run.stage}>
       <main className="cr-page">
-        <Head>
-          <button className="cr-link" onClick={() => { localStorage.removeItem(STORE); setRun(newRun()); }}>Start a new run</button>
-          {saved && <button className="cr-link" onClick={() => setRun(structuredClone(saved))}>Open the saved example</button>}
-        </Head>
+        {/* on the saved run the intro already offers both ways in, so the header stays bare there */}
+        {run.savedNote ? <Head /> : (
+          <Head>
+            <button className="cr-link" onClick={() => { localStorage.removeItem(STORE); setRun(newRun()); }}>Start a new run</button>
+            {saved && <button className="cr-link" onClick={() => setRun(structuredClone(saved))}>Open the saved example</button>}
+          </Head>
+        )}
         {run.savedNote && (() => {
           const f = funnel(run);
           return <SavedIntro intro={{ product: run.product, pages: f.pages, candidates: f.candidates, read: f.read, note: run.savedNote }}
             onNew={() => { localStorage.removeItem(STORE); setRun(newRun()); }} />;
         })()}
+        {run.savedNote && run.stage === "blind" && <p className="cr-steps__label">Saved run: the agent already did steps 1 and 2. You start at step 3.</p>}
         <Steps stage={run.stage} />
         {error && <p className="cr-alert" role="alert">{error}</p>}
         {status && <p className="cr-status" aria-live="polite"><span className="cr-spinner" aria-hidden="true" />{status}</p>}
@@ -601,7 +605,8 @@ function SavedIntro({ intro, onNew }: { intro: Intro; onNew?: () => void }) {
       </div>
       <div className="cr-intro__copy">
         <p className="cr-lede">Crible reads every competing product&apos;s own site, checks it against your definition of a competitor, and shows you where you and the agent disagree.</p>
-        <p className="cr-why">Two AI models from different families check every product separately, each quoting the site. Where they disagree, Crible says so instead of picking one, and you make the call. (A <i>crible</i> is a sieve in French.)</p>
+        <p className="cr-why cr-why--long">Two AI models from different families check every product separately, each quoting the site. Where they disagree, Crible says so instead of picking one, and you make the call. (A <i>crible</i> is a sieve in French.)</p>
+        <p className="cr-why cr-why--short">Two AI models check every product, each quoting the site. Where they disagree, you make the call.</p>
       </div>
       <div className="cr-intro__run">
         <p className="cr-note">This is a saved run for: <i>{intro.product}</i></p>
