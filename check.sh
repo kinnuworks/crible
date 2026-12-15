@@ -12,7 +12,13 @@ npx tsc --noEmit -p .
 npx eslint lib app tests
 npx vitest run
 # demo path in a real browser against a production build; its video is kept as the rough cut
-./heavy.sh npx next build > .kit/logs/check-build.log 2>&1 || { tail -20 .kit/logs/check-build.log; exit 1; }
+# rebuild only when a source file is newer than the last build; an unchanged build is the same output
+if [ ! -f .next/BUILD_ID ] || [ -n "$(find app lib public next.config.* package.json package-lock.json -newer .next/BUILD_ID -type f 2>/dev/null | head -1)" ]; then
+  ./heavy.sh npx next build > .kit/logs/check-build.log 2>&1 || { tail -20 .kit/logs/check-build.log; exit 1; }
+else
+  echo "build: no source changed since .next/BUILD_ID, reusing it" > .kit/logs/check-build.log
+  touch .kit/logs/check-build.log
+fi
 npx playwright test --reporter=line
 mkdir -p .kit/rough-cut && find .kit/e2e -name "*.webm" -newer .kit/logs/check-build.log -exec cp {} .kit/rough-cut/ \;
 
