@@ -2,7 +2,7 @@
 import { vagueWords } from "@/lib/vague";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  agentAnswer, agreementByCriterion, budget, drawSample, funnel, hashCriteria, newRun, reasonFor, screensOn, timeSaved, toCSV, toMarkdown, verdict, MANUAL_MIN_PER_RECORD,
+  agentAnswer, agreementByCriterion, budget, drawSample, funnel, hashCriteria, newRun, reasonFor, screensOn, timeSaved, pickStopwatch, toCSV, toMarkdown, verdict,
   type Run,
 } from "@/lib/run";
 import type { Answer, Candidate } from "@/lib/types";
@@ -106,6 +106,7 @@ export default function Crible({ intro }: { intro?: Intro }) {
             update((r) => ({ ...r, stage: "blind", agentFinishedAt: new Date().toISOString(), blind: { ...r.blind, sample: r.blind.sample.length ? r.blind.sample : drawSample(r) } }));
           })} />
       )}
+      {run.stage === "blind" && <Stopwatch run={run} update={update} />}
       {run.stage === "blind" && <Blind run={run} update={update} />}
       {run.stage === "reveal" && (
         <Reveal run={run} update={update} busy={busy}
@@ -447,13 +448,78 @@ function Budget({ run }: { run: Run }) {
 function TimeLine({ run }: { run: Run }) {
   const t = timeSaved(run);
   if (isNaN(t.founderMinutes)) return null;
-  const m = (x: number) => (isNaN(x) ? "–" : `${Math.round(x)} min`);
+  const m = (x: number) => (isNaN(x) ? "–" : x < 1 ? `${Math.round(x * 60)} s` : `${Math.round(x)} min`);
+  const per = t.manualPerProduct < 1 ? `${Math.round(t.manualPerProduct * 60)} s` : `${Math.round(t.manualPerProduct * 10) / 10} min`;
   return (
     <p className="rounded border p-3 text-sm">
       <b>Time:</b> you spent {m(t.founderMinutes)} on the blind check; the agent worked for {m(t.agentMinutes)} on its own.
-      Reading and judging all {t.read} products by hand at {MANUAL_MIN_PER_RECORD} min each would take about {m(t.manualMinutes)}.
-      <span className="block text-xs text-neutral-600">Estimate, not a measured saving: the {MANUAL_MIN_PER_RECORD} min per record is the measured screening time from a published systematic-review study (SWAR-1, Devane et al., Cochrane Colloquium 2014), not a timing of founders.</span>
+      Reading and judging all {t.read} products by hand at {per} each would take about {m(t.manualMinutes)}.
+      {t.manualSource === "yours" ? (
+        <span className="block text-xs text-neutral-600">Measured on you: {per} per product is your own average over the {t.timedProducts} product{t.timedProducts > 1 ? "s" : ""} you screened the old way in this run.</span>
+      ) : (
+        <span className="block text-xs text-neutral-600">Estimate, not a measured saving: {per} per record is the measured screening time from a published systematic-review study (SWAR-1, Devane et al., Cochrane Colloquium 2014), not a timing of founders. Time two products the old way, before the blind check, to replace it with your own figure.</span>
+      )}
     </p>
+  );
+}
+
+function Stopwatch({ run, update }: { run: Run; update: (fn: (r: Run) => Run) => void }) {
+  const [open, setOpen] = useState(false);
+  const ids = useMemo(() => {
+    const started = (run.stopwatch ?? []).map((s) => s.id);
+    return [...started, ...pickStopwatch(run, 2).filter((id) => !started.includes(id))].slice(0, Math.max(2, started.length));
+  }, [run]);
+  const rows = run.stopwatch ?? [];
+  const done = rows.filter((s) => s.finishedAt).length;
+  if (!ids.length) return null;
+  const start = (id: string) => update((r) => (r.stopwatch?.some((s) => s.id === id) ? r
+    : { ...r, stopwatch: [...(r.stopwatch ?? []), { id, startedAt: new Date().toISOString(), labels: {} }] }));
+  const set = (id: string, cid: string, a: Answer) => update((r) => ({
+    ...r,
+    stopwatch: (r.stopwatch ?? []).map((s) => {
+      if (s.id !== id) return s;
+      const labels = { ...s.labels, [cid]: a };
+      const finished = r.criteria.every((cr) => labels[cr.id]);
+      return { ...s, labels, finishedAt: finished ? (s.finishedAt ?? new Date().toISOString()) : undefined };
+    }),
+  }));
+  return (
+    <section id="stopwatch" className="space-y-2 rounded border p-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p><b>Optional, about 3 minutes:</b> screen {ids.length} products the old way, so the time saved is measured on you instead of estimated. {done ? `${done} of ${ids.length} timed.` : ""}</p>
+        <button className="rounded border px-3 py-1" onClick={() => setOpen(!open)}>{open ? "Hide" : "Time the old way"}</button>
+      </div>
+      {open && ids.map((id) => {
+        const c = run.candidates.find((x) => x.id === id);
+        const row = rows.find((s) => s.id === id);
+        if (!c) return null;
+        return (
+          <div key={id} className="space-y-1 border-t pt-2">
+            <p>
+              <b>{c.name}</b>{" "}
+              {!row ? (
+                <button className="rounded bg-black px-3 py-1 text-white" onClick={() => { start(id); window.open(c.url, "_blank", "noopener"); }}>
+                  Start the clock and open their site</button>
+              ) : row.finishedAt ? (
+                <span className="text-neutral-600">done in {Math.max(1, Math.round((Date.parse(row.finishedAt) - Date.parse(row.startedAt)) / 1000))} s</span>
+              ) : (
+                <a className="underline" href={c.url} target="_blank" rel="noreferrer">their site (clock running)</a>
+              )}
+            </p>
+            {row && !row.finishedAt && run.criteria.map((cr) => (
+              <div key={cr.id} data-criterion={cr.id} className="flex flex-wrap items-center gap-2">
+                <span className="w-full md:w-1/2">{cr.id}: {cr.text}</span>
+                {(["yes", "no", "unclear"] as Answer[]).map((a) => (
+                  <button key={a} onClick={() => set(id, cr.id, a)}
+                    className={`rounded border px-3 py-1 ${row.labels?.[cr.id] === a ? "bg-black text-white" : ""}`}>{a === "unclear" ? "can't tell" : a}</button>
+                ))}
+              </div>
+            ))}
+          </div>
+        );
+      })}
+      <p className="text-xs text-neutral-600">These two aren&apos;t in your blind sample, and your answers here don&apos;t count toward agreement. The clock stops when you&apos;ve answered every criterion.</p>
+    </section>
   );
 }
 

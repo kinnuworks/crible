@@ -21,4 +21,11 @@ describe("free model pools (live)", () => {
     expect(r.data.ok).toBe(true);
     expect(r.ref.provider).toBe("cloudflare");
   });
+
+  it("the Workers AI host serves the Qwen model for screen B", async () => {
+    const ledger: Ledger = { calls: [] };
+    const msgs = [{ role: "user" as const, content: 'Return JSON {"ok": true}' }];
+    const r = await callJSON<{ ok: boolean }>([{ provider: "cloudflare", model: "@cf/qwen/qwen3.8-27b", family: "Alibaba Qwen" }], msgs, { purpose: "test", ledger, maxTokens: 300 });
+    expect(r.data.ok).toBe(true);
+  });
 });

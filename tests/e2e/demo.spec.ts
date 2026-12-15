@@ -8,6 +8,18 @@ test("saved example: blind check, reveal, landscape, export", async ({ page }) =
   await expect(page.getByRole("heading", { name: "Crible" })).toBeVisible();
   await expect(page.getByText("3. You screen blind")).toBeVisible();
 
+  // time two products the old way: the clock starts as their site opens and stops at the last answer
+  page.context().on("page", (p) => p.close()); // the product's own site opens in a new tab; not needed here
+  await page.getByRole("button", { name: "Time the old way" }).click();
+  for (let k = 0; k < 2; k++) {
+    await page.getByRole("button", { name: "Start the clock and open their site" }).first().click();
+    const rows = page.locator("#stopwatch [data-criterion]");
+    await expect(rows.first()).toBeVisible();
+    const n = await rows.count();
+    for (let r = 0; r < n; r++) await rows.nth(r).getByRole("button", { name: "yes" }).click(); // rows stay until the last answer
+    await expect(page.getByText(/done in \d+ s/).nth(k)).toBeVisible();
+  }
+
   // label every product in the blind sample, using the first answer button for each criterion
   const progress = page.getByText(/\d+ of \d+ done/);
   await expect(progress).toBeVisible();
@@ -28,11 +40,13 @@ test("saved example: blind check, reveal, landscape, export", async ({ page }) =
   await page.getByRole("button", { name: "See my landscape" }).click();
   await expect(page.getByText(/meet all your criteria/)).toBeVisible();
   await expect(page.getByText(/excluded, each with a reason/)).toBeVisible();
+  await expect(page.getByText(/Measured on you/)).toBeVisible();
   await page.screenshot({ path: ".kit/shots/e2e-landscape.png", fullPage: true });
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download Markdown" }).click()]);
   expect(dl.suggestedFilename()).toBe("crible-landscape.md");
   const md = readFileSync(await dl.path(), "utf8");
   expect(md).toContain("Why: pricing page lists small teams");
+  expect(md).toContain("your own average over 2 product(s)");
 });
 
 test("the API refuses bad input without calling a model", async ({ request }) => {

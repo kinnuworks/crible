@@ -2,7 +2,7 @@
 // open-weight models on a second free host. The shared secret is the SHA-256 of Crible's server-side Groq key, so no new secret has to be stored anywhere.
 export interface Env { AI: Ai; SHARED_SECRET: string }
 
-const MODELS = new Set(["@cf/openai/gpt-oss-120b", "@cf/openai/gpt-oss-20b"]);
+const MODELS = new Set(["@cf/openai/gpt-oss-120b", "@cf/openai/gpt-oss-20b", "@cf/qwen/qwen3.8-27b"]);
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {

@@ -21,6 +21,8 @@ export type Run = {
   picks: Record<string, Pick>; pickWhy?: Record<string, string>; statusQuo: string;
   /** the founder's final call where they and the agent split, keyed "candidateId:criterionId", with a reason */
   settled?: Record<string, { answer: Answer; why: string; at: string; agent: Answer }>;
+  /** products the founder screened the old way (opening the site themselves), timed, to measure "before" */
+  stopwatch?: { id: string; startedAt: string; finishedAt?: string; labels?: Record<string, Answer> }[];
   calls: CallRow[];
   stage: "setup" | "running" | "blind" | "reveal" | "results";
 };
@@ -117,6 +119,15 @@ export function budget(run: Run) {
   return { calls: ok.length, refused: run.calls.length - ok.length, tokens: ok.reduce((s, c) => s + c.promptTokens + c.completionTokens, 0), models: [...new Set(ok.map((c) => `${c.model} (${c.family})`))] };
 }
 
+function timeLines(run: Run): string[] {
+  const t = timeSaved(run);
+  if (isNaN(t.founderMinutes)) return [];
+  const r = (x: number) => (isNaN(x) ? "?" : Math.round(x * 10) / 10);
+  const src = t.manualSource === "yours" ? `your own average over ${t.timedProducts} product(s) screened the old way in this run`
+    : "the published screening time from SWAR-1 (Devane et al., 2014), an estimate, not a timing of you";
+  return [`Time: you spent ${r(t.founderMinutes)} min on the blind check; the agent worked ${r(t.agentMinutes)} min. By hand, ${t.read} products at ${r(t.manualPerProduct)} min each (${src}) is about ${r(t.manualMinutes)} min.`, ""];
+}
+
 export function toMarkdown(run: Run): string {
   const f = funnel(run);
   const lines = [
@@ -124,6 +135,7 @@ export function toMarkdown(run: Run): string {
     `Criteria (locked ${run.lockedAt ?? "?"}, sha256 ${run.criteriaHash?.slice(0, 12) ?? "?"}):`,
     ...run.criteria.map((c) => `- ${c.id}: ${c.text}`), "",
     `Found ${f.pages} pages, ${f.candidates} candidate products, read ${f.read} sites. Included ${f.include}, excluded ${f.exclude}, split ${f.split}.`, "",
+    ...timeLines(run),
     "| Product | Verdict | Pick | Evidence |", "|---|---|---|---|",
   ];
   for (const c of run.candidates.filter((x) => x.page?.ok)) {
@@ -170,8 +182,18 @@ export function timeSaved(run: Run) {
   const mins = (a?: string, b?: string) => (a && b ? Math.max(0, (Date.parse(b) - Date.parse(a)) / 60000) : NaN);
   const founder = mins(run.blind.startedAt, run.blind.revealedAt);
   const agent = mins(run.agentStartedAt, run.agentFinishedAt);
-  const manual = read * MANUAL_MIN_PER_RECORD;
-  return { read, founderMinutes: founder, agentMinutes: agent, manualMinutes: manual, savedMinutes: manual - founder };
+  // the founder's own timing of the old way wins over the study figure whenever they timed at least one product
+  const timed = (run.stopwatch ?? []).map((s) => mins(s.startedAt, s.finishedAt)).filter((x) => !isNaN(x));
+  const perProduct = timed.length ? timed.reduce((a, b) => a + b, 0) / timed.length : MANUAL_MIN_PER_RECORD;
+  const manual = read * perProduct;
+  return { read, founderMinutes: founder, agentMinutes: agent, manualMinutes: manual, savedMinutes: manual - founder,
+    manualPerProduct: perProduct, manualSource: (timed.length ? "yours" : "study") as "yours" | "study", timedProducts: timed.length };
+}
+
+/** Products for the old-way stopwatch: read ones outside the blind sample, so the sample stays blind. */
+export function pickStopwatch(run: Run, n: number): string[] {
+  const pool = run.candidates.filter((c) => c.page?.ok && !run.blind.sample.includes(c.id));
+  return pool.slice(0, n).map((c) => c.id);
 }
 
 export type ScreenView = { answer: Answer; quote: string };

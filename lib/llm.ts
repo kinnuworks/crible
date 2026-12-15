@@ -25,6 +25,8 @@ export const POOLS: Record<"screenA" | "screenB" | "work", ModelRef[]> = {
   ],
   screenB: [
     { provider: "groq", model: "qwen/qwen3.8-27b", family: "Alibaba Qwen", maxOut: 700, minGapMs: 15_000, reasoning: "none" }, // free tier: 1,000 output tokens a minute, counted from max_tokens up front
+    // the same Qwen model on Workers AI's free allocation, when Groq's per-minute cap is busy
+    { provider: "cloudflare", model: "@cf/qwen/qwen3.8-27b", family: "Alibaba Qwen" },
     { provider: "openrouter", model: "google/gemma-4-31b-it:free", family: "Google Gemma" },
   ],
   work: [
