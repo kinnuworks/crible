@@ -5,7 +5,7 @@
 import "server-only";
 
 export type Provider = "groq" | "openrouter";
-export type ModelRef = { provider: Provider; model: string; family: string };
+export type ModelRef = { provider: Provider; model: string; family: string; maxOut?: number };
 export type Msg = { role: "system" | "user" | "assistant"; content: string };
 export type CallRecord = {
   provider: Provider; model: string; family: string; purpose: string;
@@ -20,7 +20,7 @@ export const POOLS: Record<"screenA" | "screenB" | "work", ModelRef[]> = {
     { provider: "openrouter", model: "nvidia/nemotron-3.5-super-vl:free", family: "NVIDIA Nemotron" },
   ],
   screenB: [
-    { provider: "groq", model: "qwen/qwen3.8-27b", family: "Alibaba Qwen" },
+    { provider: "groq", model: "qwen/qwen3.8-27b", family: "Alibaba Qwen", maxOut: 1000 }, // its free tier caps output tokens per minute
     { provider: "openrouter", model: "google/gemma-4-31b-it:free", family: "Google Gemma" },
   ],
   work: [
@@ -61,7 +61,7 @@ function extractJson(text: string): unknown {
 }
 
 async function callOnce(ref: ModelRef, messages: Msg[], maxTokens: number, groqKey?: string) {
-  const body: Record<string, unknown> = { model: ref.model, messages, max_tokens: maxTokens, temperature: 0 };
+  const body: Record<string, unknown> = { model: ref.model, messages, max_tokens: Math.min(maxTokens, ref.maxOut ?? maxTokens), temperature: 0 };
   if (ref.provider === "groq") body.response_format = { type: "json_object" };
   const res = await fetch(ENDPOINT[ref.provider], {
     method: "POST",
@@ -80,6 +80,24 @@ async function callOnce(ref: ModelRef, messages: Msg[], maxTokens: number, groqK
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+// Free tiers allow about 8,000 tokens a minute per model. Pacing requests inside that
+// budget is cheaper than hitting the limit and waiting out a refusal.
+const TPM_BUDGET = 7000;
+const recent = new Map<string, { t: number; tokens: number }[]>();
+async function pace(ref: ModelRef, estTokens: number) {
+  if (ref.provider !== "groq") return;
+  for (;;) {
+    const now = Date.now();
+    const win = (recent.get(ref.model) ?? []).filter((x) => now - x.t < 60_000);
+    recent.set(ref.model, win);
+    const used = win.reduce((s, x) => s + x.tokens, 0);
+    if (used + estTokens <= TPM_BUDGET || win.length === 0) { win.push({ t: now, tokens: estTokens }); return; }
+    await sleep(Math.max(1000, 60_000 - (now - win[0].t) + 250));
+  }
+}
+const estimate = (messages: Msg[], maxTokens: number) =>
+  Math.ceil(messages.reduce((s, m) => s + m.content.length, 0) / 3.2) + Math.min(maxTokens, 1500);
+
 /** Ask a pool for JSON. Tries each model in order; a short rate-limit wait is
  *  retried on the same model, a long one moves to the next model. Throws when
  *  the whole pool is out of free quota, so the run can pause and resume. */
@@ -89,6 +107,7 @@ export async function callJSON<T = unknown>(
   const errors: string[] = [];
   for (const ref of pool) {
     for (let attempt = 0; attempt < 3; attempt++) {
+      await pace(ref, estimate(messages, opts.maxTokens ?? 4000));
       const t0 = Date.now();
       try {
         const { text, usage } = await callOnce(ref, messages, opts.maxTokens ?? 4000, opts.groqKey);
