@@ -378,6 +378,10 @@ function Results({ run, update }: { run: Run; update: (fn: (r: Run) => Run) => v
                 <select className="rounded border" value={run.picks[c.id] ?? ""} onChange={(e) => update((r) => ({ ...r, picks: { ...r.picks, [c.id]: e.target.value as Run["picks"][string] } }))}>
                   <option value="">–</option><option value="closest">closest rival</option><option value="substitute">substitute</option>
                 </select>
+                {run.picks[c.id] && (
+                  <input className="mt-1 block w-40 rounded border p-1 text-xs" placeholder="why?" value={run.pickWhy?.[c.id] ?? ""}
+                    onChange={(e) => update((r) => ({ ...r, pickWhy: { ...r.pickWhy, [c.id]: e.target.value } }))} />
+                )}
               </td>
             </tr>
           ))}

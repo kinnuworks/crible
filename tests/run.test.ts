@@ -89,3 +89,16 @@ describe("domains", () => {
     expect(domainOf("https://www.example.co.uk/pricing")).toBe("example.co.uk");
   });
 });
+
+describe("picks in the export", () => {
+  it("carries the founder's reason into Markdown and CSV", async () => {
+    const { newRun, toMarkdown, toCSV } = await import("../lib/run");
+    const run = newRun();
+    run.criteria = [{ id: "c1", text: "same job" }];
+    run.candidates = [{ id: "acme", name: "Acme", url: "https://acme.example", domain: "acme.example", hits: [], page: { ok: true, text: "Acme does it", url: "https://acme.example" } } as never];
+    run.picks = { acme: "closest" };
+    run.pickWhy = { acme: "same buyer, same price" };
+    expect(toMarkdown(run)).toContain("Acme: closest. Why: same buyer, same price");
+    expect(toCSV(run).split("\n")[1]).toContain('"same buyer, same price"');
+  });
+});

@@ -18,7 +18,7 @@ export type Run = {
   sitesLooked?: boolean; // the site lookup for products named without a link is done
   blind: { sample: string[]; labels: Record<string, FounderLabel>; startedAt?: string; revealedAt?: string };
   agentStartedAt?: string; agentFinishedAt?: string;
-  picks: Record<string, Pick>; statusQuo: string;
+  picks: Record<string, Pick>; pickWhy?: Record<string, string>; statusQuo: string;
   calls: CallRow[];
   stage: "setup" | "running" | "blind" | "reveal" | "results";
 };
@@ -130,15 +130,20 @@ export function toMarkdown(run: Run): string {
     }).filter(Boolean).join("<br>");
     lines.push(`| [${c.name}](${c.url}) | ${verdict(run, c)} | ${run.picks[c.id] ?? ""} | ${ev} |`);
   }
+  const picked = run.candidates.filter((c) => run.picks[c.id]);
+  if (picked.length) {
+    lines.push("", "## Your picks", "");
+    for (const c of picked) lines.push(`- ${c.name}: ${run.picks[c.id]}${run.pickWhy?.[c.id] ? `. Why: ${run.pickWhy[c.id]}` : ""}`);
+  }
   if (run.statusQuo) lines.push("", `Status quo (what customers do today instead): ${run.statusQuo}`);
   return lines.join("\n");
 }
 
 export function toCSV(run: Run): string {
   const esc = (s: string) => `"${s.replace(/"/g, '""')}"`;
-  const head = ["product", "url", "verdict", "pick", ...run.criteria.flatMap((c) => [`${c.id}_agent`, `${c.id}_quote`])];
+  const head = ["product", "url", "verdict", "pick", "pick_why", ...run.criteria.flatMap((c) => [`${c.id}_agent`, `${c.id}_quote`])];
   const rows = run.candidates.filter((c) => c.page?.ok).map((c) => [
-    c.name, c.url, verdict(run, c), run.picks[c.id] ?? "",
+    c.name, c.url, verdict(run, c), run.picks[c.id] ?? "", run.pickWhy?.[c.id] ?? "",
     ...run.criteria.flatMap((cr) => [agentAnswer(c, cr.id), c.screenA?.judgements.find((j) => j.criterionId === cr.id && j.quoteOk)?.quote ?? ""]),
   ]);
   return [head, ...rows].map((r) => r.map((x) => esc(String(x))).join(",")).join("\n");
