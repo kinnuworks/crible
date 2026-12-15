@@ -15,7 +15,8 @@ export type Run = {
   candidates: Candidate[];
   extracted?: number; // search results already turned into candidates
   sitesLooked?: boolean; // the site lookup for products named without a link is done
-  blind: { sample: string[]; labels: Record<string, FounderLabel>; revealedAt?: string };
+  blind: { sample: string[]; labels: Record<string, FounderLabel>; startedAt?: string; revealedAt?: string };
+  agentStartedAt?: string; agentFinishedAt?: string;
   picks: Record<string, Pick>; statusQuo: string;
   calls: CallRow[];
   stage: "setup" | "running" | "blind" | "reveal" | "results";
@@ -140,4 +141,17 @@ export function toCSV(run: Run): string {
     ...run.criteria.flatMap((cr) => [agentAnswer(c, cr.id), c.screenA?.judgements.find((j) => j.criterionId === cr.id && j.quoteOk)?.quote ?? ""]),
   ]);
   return [head, ...rows].map((r) => r.map((x) => esc(String(x))).join(",")).join("\n");
+}
+
+/** Minutes per record to screen by hand, measured for citation screening (SWAR-1, Devane et al., Cochrane Colloquium 2014). */
+export const MANUAL_MIN_PER_RECORD = 1.2;
+
+/** The founder's measured time on the blind check against reading every product by hand. An estimate, labelled as one. */
+export function timeSaved(run: Run) {
+  const read = run.candidates.filter((c) => c.page?.ok).length;
+  const mins = (a?: string, b?: string) => (a && b ? Math.max(0, (Date.parse(b) - Date.parse(a)) / 60000) : NaN);
+  const founder = mins(run.blind.startedAt, run.blind.revealedAt);
+  const agent = mins(run.agentStartedAt, run.agentFinishedAt);
+  const manual = read * MANUAL_MIN_PER_RECORD;
+  return { read, founderMinutes: founder, agentMinutes: agent, manualMinutes: manual, savedMinutes: manual - founder };
 }

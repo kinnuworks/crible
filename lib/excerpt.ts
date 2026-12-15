@@ -1,5 +1,7 @@
 // Picks the parts of a page that bear on the founder's criteria, so a small free model
 // sees the evidence instead of the first screen of cookie banners and menus.
+import { stripMarkdown } from "./quotes";
+
 const STOP = new Set("a an and are as at be by for from has have in is it its not of on or that the this to with your you we our can any".split(" "));
 const BOILER = /cookie|consent|accept all|privacy policy|we use cookies|sign in|log in|subscribe|©|all rights reserved/i;
 
@@ -10,7 +12,7 @@ export function keywords(texts: string[]): string[] {
 
 /** The page's opening lines plus its lines that share the most words with the criteria, in page order. */
 export function excerptFor(text: string, criteriaTexts: string[], budget = 1800, lead = 400): string {
-  const lines = text.split(/\n+/).map((l) => l.trim()).filter((l) => l.length > 25 && !BOILER.test(l));
+  const lines = text.split(/\n+/).map((l) => stripMarkdown(l).replace(/\s+/g, " ").trim()).filter((l) => l.length > 25 && !BOILER.test(l));
   const kws = keywords(criteriaTexts);
   const scored = lines.map((l, i) => {
     const low = l.toLowerCase();

@@ -5,7 +5,7 @@
 import "server-only";
 
 export type Provider = "groq" | "openrouter";
-export type ModelRef = { provider: Provider; model: string; family: string; maxOut?: number; minGapMs?: number; plainText?: boolean };
+export type ModelRef = { provider: Provider; model: string; family: string; maxOut?: number; minGapMs?: number; plainText?: boolean; reasoning?: "low" | "medium" | "high" };
 export type Msg = { role: "system" | "user" | "assistant"; content: string };
 export type CallRecord = {
   provider: Provider; model: string; family: string; purpose: string;
@@ -24,7 +24,7 @@ export const POOLS: Record<"screenA" | "screenB" | "work", ModelRef[]> = {
     { provider: "openrouter", model: "google/gemma-4-31b-it:free", family: "Google Gemma" },
   ],
   work: [
-    { provider: "groq", model: "openai/gpt-oss-20b", family: "OpenAI gpt-oss", plainText: true }, // its JSON mode rejects most long lists
+    { provider: "groq", model: "openai/gpt-oss-20b", family: "OpenAI gpt-oss", reasoning: "low" }, // listing names needs little reasoning; more cut the answer off
     { provider: "groq", model: "openai/gpt-oss-120b", family: "OpenAI gpt-oss" },
     { provider: "openrouter", model: "z-ai/glm-5.3:free", family: "Zhipu GLM" },
   ],
@@ -63,6 +63,7 @@ function extractJson(text: string): unknown {
 async function callOnce(ref: ModelRef, messages: Msg[], maxTokens: number, groqKey?: string) {
   const body: Record<string, unknown> = { model: ref.model, messages, max_tokens: Math.min(maxTokens, ref.maxOut ?? maxTokens), temperature: 0 };
   if (ref.provider === "groq" && !ref.plainText) body.response_format = { type: "json_object" };
+  if (ref.reasoning) body.reasoning_effort = ref.reasoning;
   const res = await fetch(ENDPOINT[ref.provider], {
     method: "POST",
     headers: { Authorization: `Bearer ${keyFor(ref.provider, groqKey)}`, "Content-Type": "application/json" },

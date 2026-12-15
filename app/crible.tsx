@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  agentAnswer, agreementByCriterion, budget, drawSample, funnel, hashCriteria, newRun, toCSV, toMarkdown, verdict,
+  agentAnswer, agreementByCriterion, budget, drawSample, funnel, hashCriteria, newRun, timeSaved, toCSV, toMarkdown, verdict, MANUAL_MIN_PER_RECORD,
   type Run,
 } from "@/lib/run";
 import type { Answer, Candidate } from "@/lib/types";
@@ -79,8 +79,9 @@ export default function Crible({ saved }: { saved: Run | null }) {
       {run.stage === "running" && (
         <Running run={run} busy={busy} groqKey={groqKey} setGroqKey={setGroqKey}
           onGo={() => go(async () => {
+            if (!run.agentStartedAt) update((r) => ({ ...r, agentStartedAt: new Date().toISOString() }));
             await advance(run, update, setStatus, groqKey || undefined);
-            update((r) => ({ ...r, stage: "blind", blind: { ...r.blind, sample: r.blind.sample.length ? r.blind.sample : drawSample(r) } }));
+            update((r) => ({ ...r, stage: "blind", agentFinishedAt: new Date().toISOString(), blind: { ...r.blind, sample: r.blind.sample.length ? r.blind.sample : drawSample(r) } }));
           })} />
       )}
       {run.stage === "blind" && <Blind run={run} update={update} />}
@@ -203,6 +204,8 @@ function Blind({ run, update }: { run: Run; update: (fn: (r: Run) => Run) => voi
   const sample = run.blind.sample.map((id) => run.candidates.find((c) => c.id === id)).filter(Boolean) as Candidate[];
   const done = sample.filter((c) => run.criteria.every((cr) => run.blind.labels[c.id]?.[cr.id])).length;
   const [i, setI] = useState(0);
+  // the founder's clock starts when the blind sample is first on screen
+  useEffect(() => { if (!run.blind.startedAt) update((r) => ({ ...r, blind: { ...r.blind, startedAt: new Date().toISOString() } })); }, [run.blind.startedAt, update]);
   const c = sample[Math.min(i, sample.length - 1)];
   if (!c) return <p>No screened candidates to check.</p>;
   const set = (cid: string, a: Answer) => update((r) => ({ ...r, blind: { ...r.blind, labels: { ...r.blind.labels, [c.id]: { ...r.blind.labels[c.id], [cid]: a } } } }));
@@ -312,6 +315,7 @@ function Results({ run, update }: { run: Run; update: (fn: (r: Run) => Run) => v
         <div className="rounded border p-3"><b>You already knew:</b> {knownFound.map(({ k, hit }) => `${k}${hit ? "" : " (not found by the search)"}`).join(", ") || "none listed"}</div>
         <div className="rounded border p-3"><b>New to you, meeting every criterion:</b> {newIncluded.map((c) => c.name).join(", ") || "none"}</div>
       </div>
+      <TimeLine run={run} />
       <p className="text-sm">Mark the 1-3 closest rivals and any substitutes. That choice is yours; the table only shows the evidence.</p>
       <table className="w-full text-sm">
         <thead><tr className="text-left"><th>Product</th><th>Verdict</th>{run.criteria.map((c) => <th key={c.id} title={c.text}>{c.id}</th>)}<th>Your pick</th></tr></thead>
@@ -353,5 +357,18 @@ function Budget({ run }: { run: Run }) {
     <footer className="border-t pt-3 text-xs text-neutral-600">
       This run: {b.calls} model calls, {b.tokens.toLocaleString()} tokens, all on free tiers ({b.models.join(", ")}). {b.refused} calls were refused by free-tier limits and retried or moved to another free model.
     </footer>
+  );
+}
+
+function TimeLine({ run }: { run: Run }) {
+  const t = timeSaved(run);
+  if (isNaN(t.founderMinutes)) return null;
+  const m = (x: number) => (isNaN(x) ? "–" : `${Math.round(x)} min`);
+  return (
+    <p className="rounded border p-3 text-sm">
+      <b>Time:</b> you spent {m(t.founderMinutes)} on the blind check; the agent worked for {m(t.agentMinutes)} on its own.
+      Reading and judging all {t.read} products by hand at {MANUAL_MIN_PER_RECORD} min each would take about {m(t.manualMinutes)}.
+      <span className="block text-xs text-neutral-600">Estimate, not a measured saving: the {MANUAL_MIN_PER_RECORD} min per record is the measured screening time from a published systematic-review study (SWAR-1, Devane et al., Cochrane Colloquium 2014), not a timing of founders.</span>
+    </p>
   );
 }

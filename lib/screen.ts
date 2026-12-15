@@ -41,11 +41,12 @@ export async function screenBatch(
     if (!c) continue;
     const judgements: CriterionJudgement[] = criteria.map((cr) => {
       const r = (s.criteria ?? []).find((x) => String(x.id) === cr.id);
-      let answer: Answer = r && ["yes", "no", "unclear"].includes(r.answer) ? (r.answer as Answer) : "unclear";
+      const claimed: Answer = r && ["yes", "no", "unclear"].includes(r.answer) ? (r.answer as Answer) : "unclear";
+      let answer = claimed;
       const quote = (r?.quote ?? "").trim();
       const check = verifyQuote(quote, c.page?.text ?? "");
       if (answer !== "unclear" && !check.ok) answer = "unclear";
-      return { criterionId: cr.id, answer, quote: check.ok ? quote : "", quoteOk: check.ok, note: r?.note?.slice(0, 200) };
+      return { criterionId: cr.id, answer, claimed, quote: check.ok ? quote : "", quoteOk: check.ok, note: r?.note?.slice(0, 200) };
     });
     out.set(c.id, { model: ref.model, family: ref.family, judgements, decision: decide(judgements, criteria) });
   }

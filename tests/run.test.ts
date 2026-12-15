@@ -80,3 +80,12 @@ describe("merging candidates", () => {
     expect(pageNamesProduct("Avoma", "This domain is for sale")).toBe(false);
   });
 });
+
+import { domainOf } from "../lib/sources";
+describe("domains", () => {
+  it("keeps open-source projects on the same code host apart", () => {
+    expect(domainOf("https://github.com/TwiN/gatus")).toBe("github.com/twin/gatus");
+    expect(domainOf("https://github.com/louislam/uptime-kuma/issues")).toBe("github.com/louislam/uptime-kuma");
+    expect(domainOf("https://www.example.co.uk/pricing")).toBe("example.co.uk");
+  });
+});

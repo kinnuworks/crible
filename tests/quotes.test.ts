@@ -16,3 +16,13 @@ describe("verifyQuote", () => {
     expect(verifyQuote("Gong", page).reason).toBe("too_short");
   });
 });
+
+describe("Markdown pages", () => {
+  it("matches the visible words of a Markdown link or bold text, nothing more", () => {
+    const page = "Record **every sales call** and [sync notes to HubSpot](https://x.com/hubspot) automatically.";
+    expect(verifyQuote("Record every sales call and sync notes to HubSpot automatically.", page).ok).toBe(true);
+    expect(verifyQuote('"sync notes to HubSpot"', page).ok).toBe(true);
+    expect(verifyQuote("sync notes to Salesforce", page).ok).toBe(false);
+    expect(verifyQuote("hubspot automatically record", page).ok).toBe(false);
+  });
+});

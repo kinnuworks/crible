@@ -55,7 +55,13 @@ export async function readPage(url: string, maxChars = 6000): Promise<Page> {
 /** Registrable-ish domain: strips www. and keeps the last two labels (three for co.uk-style). */
 export function domainOf(url: string): string {
   try {
-    const h = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
+    const u = new URL(url);
+    const h = u.hostname.toLowerCase().replace(/^www\./, "");
+    // code hosts hold many products: an open-source project is identified by owner/repo
+    if (h === "github.com" || h === "gitlab.com" || h === "codeberg.org") {
+      const [owner, repo] = u.pathname.split("/").filter(Boolean);
+      return owner && repo ? `${h}/${owner.toLowerCase()}/${repo.toLowerCase()}` : h;
+    }
     const parts = h.split(".");
     const two = parts.slice(-2).join(".");
     return /^(co|com|org|net|ac|gov)\.[a-z]{2}$/.test(two) && parts.length > 2 ? parts.slice(-3).join(".") : two;
