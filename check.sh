@@ -8,10 +8,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# For example:
-# npm run typecheck
-# npm test
-# npx playwright test e2e/demo-path.spec.ts   (with video: 'on')
+npx tsc --noEmit -p .
+npx eslint lib app tests
+npx vitest run
 
 # Evidence labels: once evidence/EVAL_PLAN.md exists, the public text (README, submission text,
 # video script) must label every evidence claim for its kind.
@@ -19,4 +18,4 @@ if [ -f evidence/EVAL_PLAN.md ] && [ -f evidence_lint.py ]; then
   python3 -I evidence_lint.py
 fi
 
-echo "check.sh: no checks yet"
+echo "check.sh: all checks passed"
