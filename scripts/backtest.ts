@@ -22,6 +22,8 @@ const cats: Cat[] = JSON.parse(fs.readFileSync("evidence/categories.json", "utf8
 
 // gpt-oss-120b on either free host (Groq, then Workers AI): the same model for screen A and the baseline
 const SAME_MODEL = POOLS.screenA.filter((m) => /gpt-oss-120b/.test(m.model));
+// Qwen3.8-27B on either free host: Groq's free tier allows it 100 requests a day
+const SAME_QWEN = POOLS.screenB.filter((m) => /qwen3\.8-27b/.test(m.model));
 
 async function crible(c: Cat, ledger: Ledger) {
   const queries = await planQueries(c.product, [], ledger);
@@ -41,7 +43,7 @@ async function crible(c: Cat, ledger: Ledger) {
   const read = cands.filter((x) => x.page?.ok);
   // EVAL_PLAN.md: screen A and the baseline use the same model, so screen A is pinned to it here
   // (the app falls back to other free models; the back-test waits for quota instead).
-  const pools = { screenA: SAME_MODEL, screenB: [POOLS.screenB[0]] };
+  const pools = { screenA: SAME_MODEL, screenB: SAME_QWEN };
   const side = async (key: "screenA" | "screenB") => {
     for (let i = 0; i < read.length; i += SCREEN_BATCH) {
       const batch = read.slice(i, i + SCREEN_BATCH);
