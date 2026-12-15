@@ -8,6 +8,14 @@ It runs only on free, open-weight models: gpt-oss on Groq's free tier and Cloudf
 
 Live app: https://crible-taupe.vercel.app · Demo video: (link added at submission)
 
+## What a judge can check
+- Time: Every run times the agent and the founder. The saved run: the agent worked 6.5 minutes on its own to read and screen 40 products. Before the blind check, the founder can screen two products the old way (open the site, decide); the results then use their own measured minutes per product instead of the published estimate. [Time-Saved Report](docs/time-saved.md)
+- Budget: The saved run made 44 successful model calls, 95,829 tokens, all on free tiers; 20 more calls were refused by free per-minute limits and retried. Every run shows its own count at the foot of the page. [AI Disclosure Statement](docs/ai-disclosure.md)
+- Human checkpoint: Criteria locked before results, a blind sample labelled before the agent's answers are shown, a final call with a written reason on every split. [Human Judgment](docs/human-judgment.md)
+- Failure handling: A yes or no whose quote isn't on the page becomes "unclear". A page that never names the product falls back to labelled search snippets. Lines in a page addressed to AI models are removed and flagged. When one free host's quota runs out, the same model on a second free host takes over. [Responsible AI](docs/responsible-ai.md)
+- Tests: Unit tests, the browser demo path on the saved run, and the build run on every push (`.github/workflows/ci.yml`). Live tests against the free model hosts run locally with keys.
+- Built with AI: The code and documents were written with an AI coding assistant, declared in the [AI Disclosure Statement](docs/ai-disclosure.md). At runtime Crible uses free-to-access models only. [Architecture diagram](docs/architecture.md)
+
 ## Try it in 30 seconds
 1. Open the live app. It opens on a saved run (an uptime-monitoring product, 40 products read and screened twice).
 2. Label a few products in the blind check: yes, no or "can't tell" for each criterion, from the same page text the agent read.
@@ -25,7 +33,7 @@ See [docs/architecture.md](docs/architecture.md) for the diagram. In short:
 7. You get the funnel, the evidence table, your picks of the closest rivals, and a Markdown or CSV export.
 
 ## Run it yourself
-Requires Node 20+ and free keys: Groq (free tier), OpenRouter (free models, $0 credit limit) and Tavily (free plan).
+Requires Node 20+ and free keys: Groq (free tier), OpenRouter (free models, $0 credit limit) and Tavily (free plan). The second free host is a small Cloudflare Worker in `workers/crible-ai` on Workers AI's free allocation; deploy your own with `npx wrangler deploy` there and set `CRIBLE_AI_URL`, or leave it out and Crible uses the other hosts.
 
 ```bash
 npm install
@@ -33,7 +41,7 @@ cp .env.example .env.local   # then add GROQ_API_KEY, OPENROUTER_API_KEY, TAVILY
 npm run dev
 ```
 
-Checks: `./check.sh` (types, lint, unit and live tests, the browser demo path).
+Checks: `npm run typecheck`, `npm test`, `npm run build && npm run e2e` (the browser demo path), and `npm run test:live` with keys.
 
 ## Required sections
 - [AI Disclosure Statement](docs/ai-disclosure.md)

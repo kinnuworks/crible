@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit -p .",
+    "typecheck": "next typegen && tsc --noEmit -p .",
     "test": "vitest run --exclude tests/llm.live.test.ts",
     "test:live": "vitest run tests/llm.live.test.ts",
     "e2e": "playwright test --reporter=line"
