@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 // Walks the saved example run the way a judge would: open it, screen the blind sample,
@@ -19,6 +20,9 @@ test("saved example: blind check, reveal, landscape, export", async ({ page }) =
   }
   await page.getByRole("button", { name: /Show me where we split/ }).click();
   await expect(page.getByText(/agreed on \d+% of \d+/).first()).toBeVisible();
+  // the founder makes the final call on one split and says why
+  await page.getByText("Final call:").first().locator("..").getByRole("button", { name: "yes" }).click();
+  await page.getByPlaceholder("why? (kept in the export)").first().fill("pricing page lists small teams");
   await page.screenshot({ path: ".kit/shots/e2e-reveal.png", fullPage: true });
 
   await page.getByRole("button", { name: "See my landscape" }).click();
@@ -27,6 +31,8 @@ test("saved example: blind check, reveal, landscape, export", async ({ page }) =
   await page.screenshot({ path: ".kit/shots/e2e-landscape.png", fullPage: true });
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download Markdown" }).click()]);
   expect(dl.suggestedFilename()).toBe("crible-landscape.md");
+  const md = readFileSync(await dl.path(), "utf8");
+  expect(md).toContain("Why: pricing page lists small teams");
 });
 
 test("the API refuses bad input without calling a model", async ({ request }) => {

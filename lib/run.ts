@@ -19,6 +19,8 @@ export type Run = {
   blind: { sample: string[]; labels: Record<string, FounderLabel>; startedAt?: string; revealedAt?: string };
   agentStartedAt?: string; agentFinishedAt?: string;
   picks: Record<string, Pick>; pickWhy?: Record<string, string>; statusQuo: string;
+  /** the founder's final call where they and the agent split, keyed "candidateId:criterionId", with a reason */
+  settled?: Record<string, { answer: Answer; why: string; at: string; agent: Answer }>;
   calls: CallRow[];
   stage: "setup" | "running" | "blind" | "reveal" | "results";
 };
@@ -52,7 +54,8 @@ export type Verdict = "include" | "exclude" | "split" | "not read";
 export function verdict(run: Run, c: Candidate): Verdict {
   if (!c.page?.ok) return "not read";
   const fl = run.blind.labels[c.id];
-  const answers = run.criteria.map((cr) => (fl?.[cr.id] && fl[cr.id] !== "unclear" ? fl[cr.id] : agentAnswer(c, cr.id)));
+  const answers = run.criteria.map((cr) => run.settled?.[`${c.id}:${cr.id}`]?.answer
+    ?? (fl?.[cr.id] && fl[cr.id] !== "unclear" ? fl[cr.id] : agentAnswer(c, cr.id)));
   if (answers.some((a) => a === "no")) return "exclude";
   if (answers.every((a) => a === "yes")) return "include";
   return "split";
@@ -129,6 +132,15 @@ export function toMarkdown(run: Run): string {
       return q ? `${cr.id}: "${q.replace(/\|/g, "/").slice(0, 140)}"` : "";
     }).filter(Boolean).join("<br>");
     lines.push(`| [${c.name}](${c.url}) | ${verdict(run, c)} | ${run.picks[c.id] ?? ""} | ${ev} |`);
+  }
+  const settled = Object.entries(run.settled ?? {});
+  if (settled.length) {
+    lines.push("", "## Your calls where you and the agent split", "");
+    for (const [k, v] of settled) {
+      const [cid, crid] = k.split(":");
+      const name = run.candidates.find((c) => c.id === cid)?.name ?? cid;
+      lines.push(`- ${name}, ${crid}: ${v.answer} (the agent said ${v.agent})${v.why ? `. Why: ${v.why}` : ". No reason given"}`);
+    }
   }
   const picked = run.candidates.filter((c) => run.picks[c.id]);
   if (picked.length) {

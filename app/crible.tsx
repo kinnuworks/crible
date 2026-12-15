@@ -288,6 +288,7 @@ function Reveal({ run, update, busy, onRescreen }: { run: Run; update: (fn: (r: 
                     const sv = x as typeof v.a;
                     return sv.quote ? <span key={label as string} className="block text-xs text-neutral-600">{label as string} ({sv.answer}): “{sv.quote}”</span> : null;
                   })}
+                  <Settle run={run} update={update} candidateId={s.candidate.id} criterionId={r.criterion.id} agent={s.agent} />
                 </li>
               );
             };
@@ -445,5 +446,25 @@ function SavedIntro({ run, onNew }: { run: Run; onNew: () => void }) {
         <button className="rounded border px-4 py-2" onClick={onNew}>Start your own run</button>
       </div>
     </section>
+  );
+}
+
+function Settle({ run, update, candidateId, criterionId, agent }:
+  { run: Run; update: (f: (r: Run) => Run) => void; candidateId: string; criterionId: string; agent: Answer }) {
+  const key = `${candidateId}:${criterionId}`;
+  const cur = run.settled?.[key];
+  const set = (answer: Answer, why: string) => update((r) => ({ ...r, settled: { ...r.settled, [key]: { answer, why, agent, at: new Date().toISOString() } } }));
+  const choices: Answer[] = ["yes", "no"];
+  return (
+    <span className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+      <span>Final call:</span>
+      {choices.map((a) => (
+        <button key={a} className={`rounded border px-2 ${cur?.answer === a ? "bg-black text-white" : ""}`} onClick={() => set(a, cur?.why ?? "")}>{a}</button>
+      ))}
+      {cur && (
+        <input className="w-64 rounded border p-1" placeholder="why? (kept in the export)" value={cur.why} onChange={(e) => set(cur.answer, e.target.value)} />
+      )}
+      {cur && !cur.why.trim() && <span className="text-amber-800">add a reason</span>}
+    </span>
   );
 }

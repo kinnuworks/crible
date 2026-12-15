@@ -102,3 +102,18 @@ describe("picks in the export", () => {
     expect(toCSV(run).split("\n")[1]).toContain('"same buyer, same price"');
   });
 });
+
+describe("the founder's final call on a split", () => {
+  it("overrides both the blind label and the agent, and is exported with its reason", async () => {
+    const { newRun, verdict, toMarkdown } = await import("../lib/run");
+    const run = newRun();
+    run.criteria = [{ id: "c1", text: "same job" }];
+    const c = { id: "acme", name: "Acme", url: "https://acme.example", domain: "acme.example", hits: [], page: { ok: true, text: "Acme", url: "https://acme.example" } } as never;
+    run.candidates = [c];
+    run.blind.labels = { acme: { c1: "no" } };
+    expect(verdict(run, c)).toBe("exclude");
+    run.settled = { "acme:c1": { answer: "yes", why: "their pricing page lists sales teams", agent: "yes", at: "2026-12-15T13:00:00Z" } };
+    expect(verdict(run, c)).toBe("include");
+    expect(toMarkdown(run)).toContain("Acme, c1: yes (the agent said yes). Why: their pricing page lists sales teams");
+  });
+});
