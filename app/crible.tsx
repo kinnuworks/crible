@@ -1,11 +1,12 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  agentAnswer, agreementByCriterion, budget, drawSample, funnel, hashCriteria, newRun, timeSaved, toCSV, toMarkdown, verdict, MANUAL_MIN_PER_RECORD,
+  agentAnswer, agreementByCriterion, budget, drawSample, funnel, hashCriteria, newRun, reasonFor, screensOn, timeSaved, toCSV, toMarkdown, verdict, MANUAL_MIN_PER_RECORD,
   type Run,
 } from "@/lib/run";
 import type { Answer, Candidate } from "@/lib/types";
 import { Paused, advance, rescreenCriterion, suggestCriteria } from "./orchestrate";
+import { excerptFor } from "@/lib/excerpt";
 
 const STORE = "crible-run";
 
@@ -18,8 +19,9 @@ function download(name: string, text: string, type: string) {
 
 const pct = (x: number) => (isNaN(x) ? "–" : `${Math.round(x * 100)}%`);
 
-export default function Crible({ saved }: { saved: Run | null }) {
+export default function Crible() {
   const [run, setRun] = useState<Run | null>(null);
+  const [saved, setSaved] = useState<Run | null>(null);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -29,14 +31,19 @@ export default function Crible({ saved }: { saved: Run | null }) {
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     const raw = localStorage.getItem(STORE);
+    let cancelled = false;
     // the run lives in localStorage, which only exists after mount, so it is loaded here once
-    /* eslint-disable react-hooks/set-state-in-effect */
-    if (q.get("new") === "1") setRun(newRun());
-    else if (raw && q.get("saved") !== "1") setRun(JSON.parse(raw));
-    else if (saved) setRun(structuredClone(saved));
-    else setRun(newRun());
-    /* eslint-enable react-hooks/set-state-in-effect */
-  }, [saved]);
+    (async () => {
+      const example: Run | null = await fetch("/runs/example.json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      if (cancelled) return;
+      setSaved(example);
+      if (q.get("new") === "1") setRun(newRun());
+      else if (raw && q.get("saved") !== "1") setRun(JSON.parse(raw));
+      else if (example) setRun(structuredClone(example));
+      else setRun(newRun());
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   const update = useCallback((fn: (r: Run) => Run) => {
     setRun((r) => {
@@ -191,11 +198,15 @@ function Stat({ label, value }: { label: string; value: string | number }) {
   return <li className="rounded border p-2"><div className="text-xl font-semibold">{value}</div><div className="text-neutral-600">{label}</div></li>;
 }
 
-function Evidence({ c }: { c: Candidate }) {
+function Evidence({ c, criteria }: { c: Candidate; criteria: string[] }) {
+  // the same excerpt both screens were given: the page's opening lines plus the lines about the criteria
+  const text = useMemo(() => excerptFor(c.page?.text ?? "", criteria), [c.page?.text, criteria]);
   return (
-    <div className="max-h-56 overflow-auto whitespace-pre-wrap rounded bg-neutral-50 p-2 text-xs">
-      {c.page?.kind === "snippets" && <p className="mb-1 font-medium">The site couldn&apos;t be read; these are search snippets about it.</p>}
-      {c.page?.text.slice(0, 3000)}
+    <div className="max-h-64 overflow-auto whitespace-pre-wrap rounded bg-neutral-50 p-2 text-sm">
+      <p className="mb-1 text-xs text-neutral-600">
+        {c.page?.kind === "snippets" ? "The site couldn't be read; these are search snippets about it." : "The excerpt of the site both models read."}
+      </p>
+      {text}
     </div>
   );
 }
@@ -215,7 +226,7 @@ function Blind({ run, update }: { run: Run; update: (fn: (r: Run) => Run) => voi
       <p className="text-sm text-neutral-600">{done} of {sample.length} done · product {i + 1}</p>
       <div className="space-y-2 rounded border p-3">
         <h2 className="text-lg font-semibold">{c.name} <a className="text-sm font-normal underline" href={c.url} target="_blank" rel="noreferrer">{c.domain || c.url}</a></h2>
-        <Evidence c={c} />
+        <Evidence c={c} criteria={run.criteria.map((x) => x.text)} />
         {run.criteria.map((cr) => (
           <div key={cr.id} className="flex flex-wrap items-center gap-2 text-sm">
             <span className="w-full md:w-1/2">{cr.id}: {cr.text}</span>
@@ -252,18 +263,32 @@ function Reveal({ run, update, busy, onRescreen }: { run: Run; update: (fn: (r: 
             <span className="text-sm">agreed on {pct(r.raw)} of {r.n} (95% interval {pct(r.ci[0])}–{pct(r.ci[1])}) · AC1 {isNaN(r.ac1) ? "–" : r.ac1.toFixed(2)} · {r.splits.length} splits</span>
           </div>
           {r.n > 0 && r.n < 10 && <p className="text-xs text-neutral-600">Few comparable answers, so this number is rough.</p>}
-          <ul className="space-y-1 text-sm">
-            {r.splits.map((s) => {
-              const qa = s.candidate.screenA?.judgements.find((j) => j.criterionId === r.criterion.id);
-              const qb = s.candidate.screenB?.judgements.find((j) => j.criterionId === r.criterion.id);
+          {(() => {
+            const opposite = r.splits.filter((s) => s.founder !== "unclear" && s.agent !== "unclear");
+            const gaps = r.splits.filter((s) => !(s.founder !== "unclear" && s.agent !== "unclear"));
+            const row = (s: (typeof r.splits)[number]) => {
+              const v = screensOn(s.candidate, r.criterion.id);
               return (
                 <li key={s.candidate.id} className="rounded bg-neutral-50 p-2">
-                  <b>{s.candidate.name}</b>: you said <b>{s.founder}</b>, the agent said <b>{s.agent}</b>
-                  {(qa?.quote || qb?.quote) && <span className="block text-xs text-neutral-600">Agent&apos;s evidence: “{qa?.quote || qb?.quote}”</span>}
+                  <b>{s.candidate.name}</b>: you said <b>{s.founder === "unclear" ? "can't tell" : s.founder}</b>, the agent said <b>{s.agent}</b>
+                  {v.why === "models split" && <span className="text-neutral-600"> (its two models disagreed)</span>}
+                  {v.why === "page silent" && s.agent === "unclear" && <span className="text-neutral-600"> (the page says nothing either way)</span>}
+                  {[["Model A", v.a], ["Model B", v.b]].map(([label, x]) => {
+                    const sv = x as typeof v.a;
+                    return sv.quote ? <span key={label as string} className="block text-xs text-neutral-600">{label as string} ({sv.answer}): “{sv.quote}”</span> : null;
+                  })}
                 </li>
               );
-            })}
-          </ul>
+            };
+            return (
+              <>
+                {opposite.length > 0 && <p className="text-sm font-medium">You and the agent gave opposite answers ({opposite.length})</p>}
+                <ul className="space-y-1 text-sm">{opposite.map(row)}</ul>
+                {gaps.length > 0 && <p className="text-sm font-medium">One of you couldn&apos;t tell ({gaps.length})</p>}
+                <ul className="space-y-1 text-sm">{gaps.map(row)}</ul>
+              </>
+            );
+          })()}
           {editing === r.criterion.id ? (
             <div className="flex gap-2">
               <input className="flex-1 rounded border p-2" value={draft} onChange={(e) => setDraft(e.target.value)} />
@@ -323,7 +348,14 @@ function Results({ run, update }: { run: Run; update: (fn: (r: Run) => Run) => v
           {sorted.map((c) => (
             <tr key={c.id} className="border-t align-top">
               <td className="py-1"><a className="underline" href={c.url} target="_blank" rel="noreferrer">{c.name}</a>{c.page?.kind === "snippets" && <span className="block text-xs text-neutral-500">from search snippets</span>}</td>
-              <td>{verdict(run, c)}</td>
+              <td>
+                {verdict(run, c)}
+                {(() => {
+                  const why = verdict(run, c) === "exclude" ? reasonFor(run, c) : null;
+                  if (!why) return null;
+                  return <span className="block max-w-xs text-xs text-neutral-600">{why.byFounder ? `you said no to ${why.criterionId}` : `${why.criterionId}: “${why.quote}”`}</span>;
+                })()}
+              </td>
               {run.criteria.map((cr) => {
                 const a = run.blind.labels[c.id]?.[cr.id] ?? agentAnswer(c, cr.id);
                 const q = c.screenA?.judgements.find((j) => j.criterionId === cr.id && j.quoteOk)?.quote || c.screenB?.judgements.find((j) => j.criterionId === cr.id && j.quoteOk)?.quote;
@@ -339,7 +371,7 @@ function Results({ run, update }: { run: Run; update: (fn: (r: Run) => Run) => v
         </tbody>
       </table>
       <label className="block text-sm">What do customers do today instead (the status quo)?
-        <input className="mt-1 w-full rounded border p-2" value={run.statusQuo} onChange={(e) => update((r) => ({ ...r, statusQuo: e.target.value }))} placeholder="Reps type notes into Salesforce by hand after each call" />
+        <input className="mt-1 w-full rounded border p-2" value={run.statusQuo} onChange={(e) => update((r) => ({ ...r, statusQuo: e.target.value }))} placeholder="For example: a spreadsheet, an agency, or doing nothing" />
       </label>
       <div className="flex gap-3">
         <button className="rounded border px-3 py-1" onClick={() => download("crible-landscape.md", toMarkdown(run), "text/markdown")}>Download Markdown</button>

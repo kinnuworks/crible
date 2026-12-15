@@ -11,6 +11,10 @@ cd "$(dirname "$0")"
 npx tsc --noEmit -p .
 npx eslint lib app tests
 npx vitest run
+# demo path in a real browser against a production build; its video is kept as the rough cut
+./heavy.sh npx next build > .kit/logs/check-build.log 2>&1 || { tail -20 .kit/logs/check-build.log; exit 1; }
+npx playwright test --reporter=line
+mkdir -p .kit/rough-cut && find .kit/e2e -name "*.webm" -newer .kit/logs/check-build.log -exec cp {} .kit/rough-cut/ \;
 
 # Evidence labels: once evidence/EVAL_PLAN.md exists, the public text (README, submission text,
 # video script) must label every evidence claim for its kind.

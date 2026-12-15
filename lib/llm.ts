@@ -20,7 +20,7 @@ export const POOLS: Record<"screenA" | "screenB" | "work", ModelRef[]> = {
     { provider: "openrouter", model: "nvidia/nemotron-3.5-super-vl:free", family: "NVIDIA Nemotron" },
   ],
   screenB: [
-    { provider: "groq", model: "qwen/qwen3.8-27b", family: "Alibaba Qwen", maxOut: 1000, minGapMs: 12_000, reasoning: "none" }, // its free tier caps output tokens per minute, and hidden thinking counts as output
+    { provider: "groq", model: "qwen/qwen3.8-27b", family: "Alibaba Qwen", maxOut: 700, minGapMs: 15_000, reasoning: "none" }, // free tier: 1,000 output tokens a minute, counted from max_tokens up front
     { provider: "openrouter", model: "google/gemma-4-31b-it:free", family: "Google Gemma" },
   ],
   work: [
@@ -46,9 +46,11 @@ export class QuotaError extends Error {
   constructor(msg: string, readonly retryAfterMs: number | null) { super(msg); }
 }
 
-function retryAfter(h: Headers): number | null {
+function retryAfter(h: Headers, body = ""): number | null {
   const ra = h.get("retry-after");
   if (ra && !isNaN(Number(ra))) return Number(ra) * 1000;
+  const m = body.match(/try again in ([\d.]+)(ms|s)/); // Groq names the exact wait in the message
+  if (m) return Number(m[1]) * (m[2] === "ms" ? 1 : 1000) + 300;
   return null;
 }
 
@@ -71,7 +73,8 @@ async function callOnce(ref: ModelRef, messages: Msg[], maxTokens: number, groqK
     signal: AbortSignal.timeout(120_000),
   });
   if (res.status === 429 || res.status === 402) {
-    throw new QuotaError(`${ref.provider} ${ref.model}: ${res.status} ${(await res.text()).replace(/organization `[^`]*`/, "organization").slice(0, 400)}`, retryAfter(res.headers));
+    const text = await res.text();
+    throw new QuotaError(`${ref.provider} ${ref.model}: ${res.status} ${text.replace(/organization `[^`]*`/, "organization").slice(0, 400)}`, retryAfter(res.headers, text));
   }
   if (ref.provider === "groq") learnLimits(ref.model, res.headers);
   if (res.status === 400 && ref.provider === "groq") {
@@ -145,7 +148,7 @@ export async function callJSON<T = unknown>(
         errors.push(msg);
         if (e instanceof QuotaError) {
           const wait = e.retryAfterMs ?? 15_000;
-          if (wait <= 20_000 && attempt < 2) { await sleep(wait); continue; }
+          if (wait <= 30_000 && attempt < 2) { await sleep(wait); continue; }
           break; // long wait: try the next model in the pool
         }
         if (attempt < 1) continue; // one retry for a bad JSON or a transient error

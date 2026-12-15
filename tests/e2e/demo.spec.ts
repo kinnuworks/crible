@@ -19,10 +19,12 @@ test("saved example: blind check, reveal, landscape, export", async ({ page }) =
   }
   await page.getByRole("button", { name: /Show me where we split/ }).click();
   await expect(page.getByText(/agreed on \d+% of \d+/).first()).toBeVisible();
+  await page.screenshot({ path: ".kit/shots/e2e-reveal.png", fullPage: true });
 
   await page.getByRole("button", { name: "See my landscape" }).click();
   await expect(page.getByText(/meet all your criteria/)).toBeVisible();
   await expect(page.getByText(/excluded, each with a reason/)).toBeVisible();
+  await page.screenshot({ path: ".kit/shots/e2e-landscape.png", fullPage: true });
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download Markdown" }).click()]);
   expect(dl.suggestedFilename()).toBe("crible-landscape.md");
 });

@@ -155,3 +155,31 @@ export function timeSaved(run: Run) {
   const manual = read * MANUAL_MIN_PER_RECORD;
   return { read, founderMinutes: founder, agentMinutes: agent, manualMinutes: manual, savedMinutes: manual - founder };
 }
+
+export type ScreenView = { answer: Answer; quote: string };
+
+/** What each of the two models said on one criterion, for showing side by side. */
+export function screensOn(c: Candidate, criterionId: string): { a: ScreenView; b: ScreenView; why: "agree" | "models split" | "page silent" } {
+  const get = (s?: Candidate["screenA"]): ScreenView => {
+    const j = s?.judgements.find((x) => x.criterionId === criterionId);
+    return { answer: j?.answer ?? "unclear", quote: j?.quoteOk ? j.quote : "" };
+  };
+  const a = get(c.screenA), b = get(c.screenB);
+  const why = a.answer === b.answer ? (a.answer === "unclear" ? "page silent" : "agree") : "models split";
+  return { a, b, why };
+}
+
+/** The reason shown next to a verdict: for an exclusion, the first criterion answered "no" and its quote. */
+export function reasonFor(run: Run, c: Candidate): { criterionId: string; quote: string; byFounder: boolean } | null {
+  for (const cr of run.criteria) {
+    const f = run.blind.labels[c.id]?.[cr.id];
+    if (f === "no") return { criterionId: cr.id, quote: "", byFounder: true };
+    if (!f || f === "unclear") {
+      if (agentAnswer(c, cr.id) === "no") {
+        const s = screensOn(c, cr.id);
+        return { criterionId: cr.id, quote: s.a.quote || s.b.quote, byFounder: false };
+      }
+    }
+  }
+  return null;
+}
