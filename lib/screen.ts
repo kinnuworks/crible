@@ -30,7 +30,7 @@ export async function screenBatch(
     { role: "system", content:
       "You screen candidate products against a founder's inclusion criteria, using only the page text given for each candidate. " +
       "For every candidate and every criterion answer yes, no or unclear. For yes or no, copy one short sentence or phrase from that candidate's page text, character for character, that shows it. " +
-      "If the page does not show it either way, answer unclear with an empty quote. Never use outside knowledge. " +
+      "Answer yes or no whenever the page gives reasonable evidence either way (for example, a product page that only talks about note-taking for doctors is a no for 'sold to sales teams'). Answer unclear only when the page gives no evidence at all, with an empty quote. Never use outside knowledge. " +
       'Return JSON {"screens": [{"candidate": number, "criteria": [{"id": string, "answer": "yes"|"no"|"unclear", "quote": string, "note": string}]}]}.' },
     { role: "user", content: `The founder's product: ${product}\n\nCriteria:\n${crit}\n\n${listing}` },
   ], { purpose, ledger, maxTokens: 1800, groqKey });

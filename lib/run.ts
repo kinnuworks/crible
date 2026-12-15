@@ -1,0 +1,141 @@
+// The run as the browser keeps it. Pure functions only, shared by the UI and tests.
+import { agreementStats, bootstrapInterval, type Pair } from "./agreement";
+import type { Answer, Candidate, Criterion, SourceHit } from "./types";
+
+export type FounderLabel = Record<string, Answer>; // criterionId -> answer
+export type CallRow = { provider: string; model: string; family: string; purpose: string; promptTokens: number; completionTokens: number; ok: boolean };
+export type Revision = { at: string; criterionId: string; from: string; to: string; reason: string };
+export type Pick = "closest" | "substitute" | "";
+
+export type Run = {
+  id: string; createdAt: string; savedNote?: string;
+  product: string; known: string[];
+  criteria: Criterion[]; lockedAt?: string; criteriaHash?: string; revisions: Revision[];
+  queries: string[]; searchLog: string[]; hits: SourceHit[];
+  candidates: Candidate[];
+  blind: { sample: string[]; labels: Record<string, FounderLabel>; revealedAt?: string };
+  picks: Record<string, Pick>; statusQuo: string;
+  calls: CallRow[];
+  stage: "setup" | "running" | "blind" | "reveal" | "results";
+};
+
+export function newRun(): Run {
+  return {
+    id: Math.random().toString(36).slice(2, 10), createdAt: new Date().toISOString(),
+    product: "", known: [], criteria: [], revisions: [], queries: [], searchLog: [], hits: [], candidates: [],
+    blind: { sample: [], labels: {} }, picks: {}, statusQuo: "", calls: [], stage: "setup",
+  };
+}
+
+export async function hashCriteria(criteria: Criterion[], at: string): Promise<string> {
+  const data = new TextEncoder().encode(JSON.stringify({ criteria, at }));
+  const buf = await crypto.subtle.digest("SHA-256", data);
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** The agent's answer per criterion: both screens must agree on yes or no, otherwise unclear. */
+export function agentAnswer(c: Candidate, criterionId: string): Answer {
+  const a = c.screenA?.judgements.find((j) => j.criterionId === criterionId)?.answer ?? "unclear";
+  const b = c.screenB?.judgements.find((j) => j.criterionId === criterionId)?.answer ?? "unclear";
+  if (a === b) return a;
+  if (a === "no" || b === "no") return a === "yes" || b === "yes" ? "unclear" : "no";
+  return "unclear";
+}
+
+export type Verdict = "include" | "exclude" | "split" | "not read";
+
+/** Final verdict: the founder's labels win where they exist; otherwise both screens must agree. */
+export function verdict(run: Run, c: Candidate): Verdict {
+  if (!c.page?.ok) return "not read";
+  const fl = run.blind.labels[c.id];
+  const answers = run.criteria.map((cr) => (fl?.[cr.id] && fl[cr.id] !== "unclear" ? fl[cr.id] : agentAnswer(c, cr.id)));
+  if (answers.some((a) => a === "no")) return "exclude";
+  if (answers.every((a) => a === "yes")) return "include";
+  return "split";
+}
+
+/** Evenly spread sample across the agent's decisions, so the founder sees includes, excludes and unclear ones. */
+export function drawSample(run: Run, size = 15, seed = 7): string[] {
+  const read = run.candidates.filter((c) => c.page?.ok && c.screenA && c.screenB);
+  let s = seed;
+  const rand = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const groups = new Map<string, string[]>();
+  for (const c of read) {
+    const k = verdict({ ...run, blind: { sample: [], labels: {} } }, c);
+    groups.set(k, [...(groups.get(k) ?? []), c.id]);
+  }
+  for (const g of groups.values()) g.sort(() => rand() - 0.5);
+  const out: string[] = [];
+  while (out.length < Math.min(size, read.length)) {
+    for (const g of groups.values()) if (g.length && out.length < size) out.push(g.shift()!);
+  }
+  return out.sort(() => rand() - 0.5);
+}
+
+export type CriterionAgreement = {
+  criterion: Criterion; n: number; raw: number; kappa: number; ac1: number; ci: [number, number];
+  splits: { candidate: Candidate; founder: Answer; agent: Answer }[];
+};
+
+/** Founder vs agent, per criterion, on the blind sample. Only items where both said yes or no count;
+ *  'can't tell' on either side is listed but not scored. */
+export function agreementByCriterion(run: Run): CriterionAgreement[] {
+  return run.criteria.map((cr) => {
+    const pairs: Pair[] = [];
+    const splits: CriterionAgreement["splits"] = [];
+    for (const id of run.blind.sample) {
+      const c = run.candidates.find((x) => x.id === id);
+      const f = run.blind.labels[id]?.[cr.id];
+      if (!c || !f) continue;
+      const a = agentAnswer(c, cr.id);
+      if (f !== "unclear" && a !== "unclear") pairs.push([f === "yes", a === "yes"]);
+      if (f !== a) splits.push({ candidate: c, founder: f, agent: a });
+    }
+    const st = agreementStats(pairs);
+    return { criterion: cr, n: st.n, raw: st.raw, kappa: st.kappa, ac1: st.ac1, ci: bootstrapInterval(pairs, (p) => agreementStats(p).raw), splits };
+  });
+}
+
+export function funnel(run: Run) {
+  const read = run.candidates.filter((c) => c.page?.ok);
+  const v = read.map((c) => verdict(run, c));
+  return {
+    pages: run.hits.length, candidates: run.candidates.length, read: read.length,
+    include: v.filter((x) => x === "include").length, split: v.filter((x) => x === "split").length, exclude: v.filter((x) => x === "exclude").length,
+  };
+}
+
+export function budget(run: Run) {
+  const ok = run.calls.filter((c) => c.ok);
+  return { calls: ok.length, refused: run.calls.length - ok.length, tokens: ok.reduce((s, c) => s + c.promptTokens + c.completionTokens, 0), models: [...new Set(ok.map((c) => `${c.model} (${c.family})`))] };
+}
+
+export function toMarkdown(run: Run): string {
+  const f = funnel(run);
+  const lines = [
+    `# Competitor landscape: ${run.product}`, "",
+    `Criteria (locked ${run.lockedAt ?? "?"}, sha256 ${run.criteriaHash?.slice(0, 12) ?? "?"}):`,
+    ...run.criteria.map((c) => `- ${c.id}: ${c.text}`), "",
+    `Found ${f.pages} pages, ${f.candidates} candidate products, read ${f.read} sites. Included ${f.include}, excluded ${f.exclude}, split ${f.split}.`, "",
+    "| Product | Verdict | Pick | Evidence |", "|---|---|---|---|",
+  ];
+  for (const c of run.candidates.filter((x) => x.page?.ok)) {
+    const ev = run.criteria.map((cr) => {
+      const q = c.screenA?.judgements.find((j) => j.criterionId === cr.id && j.quoteOk)?.quote ?? c.screenB?.judgements.find((j) => j.criterionId === cr.id && j.quoteOk)?.quote ?? "";
+      return q ? `${cr.id}: "${q.replace(/\|/g, "/").slice(0, 140)}"` : "";
+    }).filter(Boolean).join("<br>");
+    lines.push(`| [${c.name}](${c.url}) | ${verdict(run, c)} | ${run.picks[c.id] ?? ""} | ${ev} |`);
+  }
+  if (run.statusQuo) lines.push("", `Status quo (what customers do today instead): ${run.statusQuo}`);
+  return lines.join("\n");
+}
+
+export function toCSV(run: Run): string {
+  const esc = (s: string) => `"${s.replace(/"/g, '""')}"`;
+  const head = ["product", "url", "verdict", "pick", ...run.criteria.flatMap((c) => [`${c.id}_agent`, `${c.id}_quote`])];
+  const rows = run.candidates.filter((c) => c.page?.ok).map((c) => [
+    c.name, c.url, verdict(run, c), run.picks[c.id] ?? "",
+    ...run.criteria.flatMap((cr) => [agentAnswer(c, cr.id), c.screenA?.judgements.find((j) => j.criterionId === cr.id && j.quoteOk)?.quote ?? ""]),
+  ]);
+  return [head, ...rows].map((r) => r.map((x) => esc(String(x))).join(",")).join("\n");
+}

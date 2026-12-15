@@ -100,16 +100,4 @@ export async function guessWebsites(cands: Candidate[], ledger: Ledger, groqKey?
   }
 }
 
-/** Merges candidates that ended up on the same site (e.g. "Fireflies" and "Fireflies.ai"). */
-export function dedupeByDomain(cands: Candidate[]): Candidate[] {
-  const out = new Map<string, Candidate>();
-  for (const c of cands) {
-    const k = c.domain || c.id;
-    const e = out.get(k);
-    if (!e) { out.set(k, { ...c, id: k }); continue; }
-    for (const h of c.hits) if (!e.hits.some((x) => x.url === h.url)) e.hits.push(h);
-    if (c.name.length < e.name.length) e.name = c.name;
-    e.fromFounder ||= c.fromFounder;
-  }
-  return [...out.values()];
-}
+export { dedupeByDomain } from "./merge";

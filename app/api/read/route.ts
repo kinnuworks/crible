@@ -1,0 +1,21 @@
+import { handle, str } from "@/lib/api";
+import { readPage, snippetPage } from "@/lib/sources";
+import { pageNamesProduct } from "@/lib/merge";
+import type { SourceHit } from "@/lib/types";
+
+export const maxDuration = 120;
+
+export async function POST(req: Request) {
+  return handle<{ items: { id: string; name: string; url: string; hits: SourceHit[] }[] }>(req, async (b) => {
+    const items = (Array.isArray(b.items) ? b.items : []).slice(0, 6);
+    const pages = await Promise.all(items.map(async (it) => {
+      const url = str(it.url, 500);
+      const p = /^https?:\/\//.test(url) ? await readPage(url) : null;
+      const name = str(it.name, 100);
+      // a page that never names the product is probably the wrong site (a bad guess, a parked domain)
+      const page = p?.ok && pageNamesProduct(name, p.text) ? { ...p, kind: "site" as const } : snippetPage(name, (it.hits ?? []).slice(0, 5));
+      return { id: str(it.id, 200), page };
+    }));
+    return { pages };
+  });
+}

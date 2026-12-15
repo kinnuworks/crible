@@ -1,0 +1,119 @@
+"use client";
+// Drives a run step by step from the browser. Each step is one small API call, so a
+// free-tier limit pauses the run where it is instead of losing it.
+import type { CallRow, Run } from "@/lib/run";
+import type { Candidate } from "@/lib/types";
+import { dedupeByDomain } from "@/lib/merge";
+
+export class Paused extends Error {}
+
+async function post<T>(path: string, body: unknown, groqKey?: string): Promise<{ result: T; calls: CallRow[] }> {
+  const res = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(groqKey ? { "x-groq-key": groqKey } : {}) },
+    body: JSON.stringify(body),
+  });
+  const j = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+  if (!res.ok) throw new Paused(j.error ?? `HTTP ${res.status}`);
+  return j;
+}
+
+export async function suggestCriteria(product: string, groqKey?: string) {
+  return post<{ criteria: string[] }>("/api/criteria", { product }, groqKey);
+}
+
+type Update = (fn: (r: Run) => Run) => void;
+
+const SCREEN_BATCH = 3;
+
+export async function advance(run: Run, update: Update, log: (s: string) => void, groqKey?: string): Promise<void> {
+  const addCalls = (calls: CallRow[]) => update((r) => ({ ...r, calls: [...r.calls, ...(calls ?? [])] }));
+
+  if (run.queries.length === 0) {
+    log("Writing search queries");
+    const { result, calls } = await post<{ queries: string[] }>("/api/plan", { product: run.product, known: run.known }, groqKey);
+    addCalls(calls);
+    update((r) => ({ ...r, queries: result.queries }));
+    run = { ...run, queries: result.queries };
+  }
+  if (run.hits.length === 0) {
+    log(`Searching the web and Hacker News with ${run.queries.length} queries`);
+    const { result } = await post<{ hits: Run["hits"]; log: string[] }>("/api/gather", { queries: run.queries });
+    update((r) => ({ ...r, hits: result.hits, searchLog: result.log }));
+    run = { ...run, hits: result.hits };
+  }
+  if (run.candidates.length === 0) {
+    let cands: Candidate[] = [];
+    for (let i = 0; i < run.hits.length; i += 12) {
+      log(`Naming the products in search results ${i + 1}-${Math.min(i + 12, run.hits.length)} of ${run.hits.length}`);
+      const { result, calls } = await post<{ candidates: Candidate[] }>("/api/extract", { hits: run.hits.slice(i, i + 12), product: run.product }, groqKey);
+      addCalls(calls);
+      cands = dedupeByDomain([...cands, ...result.candidates]);
+    }
+    const missing = cands.filter((c) => !c.url);
+    for (let i = 0; i < missing.length; i += 25) {
+      log(`Looking up the sites of ${missing.length} products named without a link`);
+      const { result, calls } = await post<{ sites: { id: string; url: string; domain: string }[] }>("/api/websites", { candidates: missing.slice(i, i + 25) }, groqKey);
+      addCalls(calls);
+      const by = new Map(result.sites.map((s) => [s.id, s]));
+      cands = cands.map((c) => (by.has(c.id) ? { ...c, url: by.get(c.id)!.url, domain: by.get(c.id)!.domain } : c));
+    }
+    const knownLower = run.known.map((k) => k.toLowerCase());
+    // founder-named rivals first, then the products cited by the most results
+    cands = dedupeByDomain(cands).filter((c) => c.url)
+      .map((c) => ({ ...c, fromFounder: knownLower.some((k) => c.name.toLowerCase().includes(k)) }))
+      .sort((a, b) => Number(b.fromFounder) - Number(a.fromFounder) || b.hits.length - a.hits.length)
+      .slice(0, 40);
+    update((r) => ({ ...r, candidates: cands }));
+    run = { ...run, candidates: cands };
+  }
+  const toRead = run.candidates.filter((c) => !c.page);
+  for (let i = 0; i < toRead.length; i += 5) {
+    const items = toRead.slice(i, i + 5);
+    log(`Reading product sites ${i + 1}-${Math.min(i + 5, toRead.length)} of ${toRead.length}`);
+    const { result } = await post<{ pages: { id: string; page: Candidate["page"] }[] }>("/api/read", { items: items.map((c) => ({ id: c.id, name: c.name, url: c.url, hits: c.hits })) });
+    const byId = new Map(result.pages.map((p) => [p.id, p.page]));
+    update((r) => ({ ...r, candidates: r.candidates.map((c) => (byId.has(c.id) ? { ...c, page: byId.get(c.id) } : c)) }));
+    run = { ...run, candidates: run.candidates.map((c) => (byId.has(c.id) ? { ...c, page: byId.get(c.id) } : c)) };
+  }
+  const screenSide = async (which: "A" | "B") => {
+    const key = which === "A" ? "screenA" : "screenB";
+    const todo = run.candidates.filter((c) => c.page?.ok && !c[key]);
+    for (let i = 0; i < todo.length; i += SCREEN_BATCH) {
+      const batch = todo.slice(i, i + SCREEN_BATCH);
+      log(`Screen ${which}: ${Math.min(i + SCREEN_BATCH, todo.length)} of ${todo.length}`);
+      const { result, calls } = await post<{ screens: Record<string, Candidate["screenA"]> }>(
+        "/api/screen", { which, product: run.product, criteria: run.criteria, candidates: batch }, groqKey);
+      addCalls(calls);
+      update((r) => ({ ...r, candidates: r.candidates.map((c) => (result.screens[c.id] ? { ...c, [key]: result.screens[c.id] } : c)) }));
+    }
+  };
+  // the two screens use different models with separate free quotas, so they run side by side
+  await Promise.all([screenSide("A"), screenSide("B")]);
+}
+
+/** Re-screens every read candidate on one edited criterion only, on both screens. */
+export async function rescreenCriterion(run: Run, criterionId: string, update: Update, log: (s: string) => void, groqKey?: string) {
+  const crit = run.criteria.filter((c) => c.id === criterionId);
+  const todo = run.candidates.filter((c) => c.page?.ok);
+  const side = async (which: "A" | "B") => {
+    const key = which === "A" ? "screenA" : "screenB";
+    for (let i = 0; i < todo.length; i += SCREEN_BATCH) {
+      const batch = todo.slice(i, i + SCREEN_BATCH);
+      log(`Re-screening ${crit[0]?.id} (${which}): ${Math.min(i + SCREEN_BATCH, todo.length)} of ${todo.length}`);
+      const { result, calls } = await post<{ screens: Record<string, Candidate["screenA"]> }>(
+        "/api/screen", { which, product: run.product, criteria: crit, candidates: batch }, groqKey);
+      update((r) => ({
+        ...r, calls: [...r.calls, ...(calls ?? [])],
+        candidates: r.candidates.map((c) => {
+          const s = result.screens[c.id];
+          const old = c[key];
+          if (!s || !old) return c;
+          const judgements = [...old.judgements.filter((j) => j.criterionId !== criterionId), ...s.judgements];
+          return { ...c, [key]: { ...old, judgements } };
+        }),
+      }));
+    }
+  };
+  await Promise.all([side("A"), side("B")]);
+}

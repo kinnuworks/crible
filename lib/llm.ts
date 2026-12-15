@@ -5,7 +5,7 @@
 import "server-only";
 
 export type Provider = "groq" | "openrouter";
-export type ModelRef = { provider: Provider; model: string; family: string; maxOut?: number };
+export type ModelRef = { provider: Provider; model: string; family: string; maxOut?: number; minGapMs?: number };
 export type Msg = { role: "system" | "user" | "assistant"; content: string };
 export type CallRecord = {
   provider: Provider; model: string; family: string; purpose: string;
@@ -20,7 +20,7 @@ export const POOLS: Record<"screenA" | "screenB" | "work", ModelRef[]> = {
     { provider: "openrouter", model: "nvidia/nemotron-3.5-super-vl:free", family: "NVIDIA Nemotron" },
   ],
   screenB: [
-    { provider: "groq", model: "qwen/qwen3.8-27b", family: "Alibaba Qwen", maxOut: 1000 }, // its free tier caps output tokens per minute
+    { provider: "groq", model: "qwen/qwen3.8-27b", family: "Alibaba Qwen", maxOut: 1000, minGapMs: 25_000 }, // its free tier caps output tokens per minute
     { provider: "openrouter", model: "google/gemma-4-31b-it:free", family: "Google Gemma" },
   ],
   work: [
@@ -84,8 +84,14 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // budget is cheaper than hitting the limit and waiting out a refusal.
 const TPM_BUDGET = 7000;
 const recent = new Map<string, { t: number; tokens: number }[]>();
+const lastCall = new Map<string, number>();
 async function pace(ref: ModelRef, estTokens: number) {
   if (ref.provider !== "groq") return;
+  if (ref.minGapMs) {
+    const wait = (lastCall.get(ref.model) ?? 0) + ref.minGapMs - Date.now();
+    if (wait > 0) await sleep(wait);
+    lastCall.set(ref.model, Date.now());
+  }
   for (;;) {
     const now = Date.now();
     const win = (recent.get(ref.model) ?? []).filter((x) => now - x.t < 60_000);
