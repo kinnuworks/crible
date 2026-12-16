@@ -38,9 +38,24 @@ export function groqKeyFrom(req: Request): string | undefined {
   return k && /^gsk_[A-Za-z0-9]{20,}$/.test(k) ? k : undefined;
 }
 
+/** A problem with the request itself: its message is meant for the caller and goes back with a 400. */
+export class InputError extends Error {}
+
+/** The plain objects in an array, at most max: null, numbers, strings and nested arrays are dropped. */
+export const objs = <T>(v: unknown, max: number): T[] =>
+  (Array.isArray(v) ? v.filter((x) => x !== null && typeof x === "object" && !Array.isArray(x)).slice(0, max) : []) as T[];
+
+/** The product description every model-backed route needs; too short to search for is the caller's mistake. */
+export function productFrom(v: unknown): string {
+  const p = str(v, 600).trim();
+  if (p.length < 10) throw new InputError("Describe the product in a sentence first.");
+  return p;
+}
+
 export async function handle<T>(req: Request, work: (body: T, ledger: Ledger, groqKey?: string) => Promise<unknown>, cost?: (body: T) => number) {
   let body: T;
   try { body = (await req.json()) as T; } catch { return Response.json({ error: "Body must be JSON." }, { status: 400 }); }
+  if (body === null || typeof body !== "object" || Array.isArray(body)) return Response.json({ error: "Body must be a JSON object." }, { status: 400 });
   const units = Math.max(1, Math.ceil(cost?.(body) ?? 1));
   if (limited(req, units)) return Response.json({ error: "Too many requests from this address. Wait a minute.", quota: true }, { status: 429 });
   const ledger: Ledger = { calls: [] };
@@ -48,11 +63,15 @@ export async function handle<T>(req: Request, work: (body: T, ledger: Ledger, gr
     const result = await work(body, ledger, groqKeyFrom(req));
     return Response.json({ result, calls: ledger.calls });
   } catch (e) {
+    if (e instanceof InputError) return Response.json({ error: e.message, calls: ledger.calls }, { status: 400 });
     const msg = e instanceof Error ? e.message : String(e);
     const quota = e instanceof QuotaError;
+    // our own errors (a model pool that failed, with provider ids scrubbed) are worth showing; a crash's text is not
+    const shown = quota ? "The free model quota is used up for now. Wait a few minutes, or add your own free Groq key."
+      : e instanceof Error && e.constructor === Error ? msg.slice(0, 300) : "The server hit an unexpected error on this step. Try again.";
     console.warn(`[${new URL(req.url).pathname}] ${quota ? "quota" : "error"}: ${msg.slice(0, 600)}`);
     return Response.json(
-      { error: quota ? "The free model quota is used up for now. Wait a few minutes, or add your own free Groq key." : msg.slice(0, 300), quota, calls: ledger.calls },
+      { error: shown, quota, calls: ledger.calls },
       { status: quota ? 503 : 500 },
     );
   }
