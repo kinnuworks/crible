@@ -53,6 +53,9 @@ test("saved example: blind check, reveal, landscape, export", async ({ page }) =
 
 test("the API refuses bad input without calling a model", async ({ request }) => {
   const r = await request.post("/api/screen", { data: { which: "A", product: "x", criteria: [], candidates: [] } });
-  expect(r.status()).toBe(500);
-  expect((await r.json()).error).toMatch(/No criteria/);
+  // a bad request is the caller's mistake: 400, not 500 (bug check 16 Dec), and no model call
+  expect(r.status()).toBe(400);
+  const j = await r.json();
+  expect(j.error).toMatch(/No criteria/);
+  expect(j.calls ?? []).toHaveLength(0);
 });
