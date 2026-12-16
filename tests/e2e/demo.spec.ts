@@ -7,6 +7,8 @@ test("saved example: blind check, reveal, landscape, export", async ({ page }) =
   await page.goto("/?saved=1");
   await expect(page.getByRole("heading", { name: "Crible" })).toBeVisible();
   await expect(page.getByText("3. You screen blind")).toBeVisible();
+  // the first screen says how long the agent took and what it cost, from the saved run's log
+  await expect(page.getByText(/The agent worked \d+(\.\d)? min, with \d+ calls to free models \([\d,]+ tokens\)/)).toBeVisible();
 
   // time two products the old way: the clock starts as their site opens and stops at the last answer
   page.context().on("page", (p) => p.close()); // the product's own site opens in a new tab; not needed here
