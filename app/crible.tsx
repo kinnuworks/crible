@@ -35,7 +35,7 @@ export default function Crible({ intro }: { intro?: Intro }) {
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     const raw = localStorage.getItem(STORE);
-    // ?state= opens one screen directly, for design checks: setup, loading, error or result
+    // ?state= opens one screen directly, for design checks: setup, loading, running, error or result
     const state = q.get("state");
     let cancelled = false;
     // the run lives in localStorage, which only exists after mount, so it is loaded here once
@@ -46,6 +46,7 @@ export default function Crible({ intro }: { intro?: Intro }) {
       if (state === "loading") return;
       if (state === "setup" || q.get("new") === "1") setRun(newRun());
       else if (state === "result" && example) setRun({ ...structuredClone(example), stage: "results" });
+      else if (state === "running" && example) setRun({ ...structuredClone(example), stage: "running", savedNote: undefined });
       else if (raw && q.get("saved") !== "1" && !state) setRun(JSON.parse(raw));
       else if (example) setRun(structuredClone(example));
       else setRun(newRun());
@@ -233,6 +234,7 @@ function Running({ run, busy, onGo, groqKey, setGroqKey }: { run: Run; busy: boo
         <Stat label="Screened (A / B)" value={`${a} / ${b} of ${ok}`} />
       </ul>
       <p className="cr-note">Free models share small per-minute limits, so a run takes a few minutes. If it pauses, press Resume: nothing found so far is lost.</p>
+      <FoundSoFar run={run} />
       <div className="cr-actions">
         <button className="ui-btn" disabled={busy} onClick={onGo}>{busy ? "Working…" : "Resume"}</button>
         <label className="cr-key">Your own free Groq key (optional, used for this run only, never stored):
@@ -240,6 +242,31 @@ function Running({ run, busy, onGo, groqKey, setGroqKey }: { run: Run; busy: boo
         </label>
       </div>
     </section>
+  );
+}
+
+/** The products found so far, in the order they will be read, so the founder has a list to look at
+ *  within the first minute and can see where each name came from before any screen has run. */
+function FoundSoFar({ run }: { run: Run }) {
+  if (!run.candidates.length) return null;
+  const source = (c: Candidate) => c.fromFounder || c.hits.some((h) => h.via === "founder") ? "named by you"
+    : c.hits.some((h) => h.via !== "model") ? (c.hits.some((h) => h.via === "model") ? "found in search, also named from memory" : "found in search")
+    : "named by an AI model from memory, not yet checked";
+  const status = (c: Candidate) => c.screenA && c.screenB ? "screened by both models"
+    : c.page ? (c.page.ok ? (c.page.kind === "snippets" ? "site unreadable, search snippets used" : "site read") : "site not read") : "reading soon";
+  return (
+    <div id="found" className="cr-found">
+      <h3 className="cr-found__head">Found so far: {run.candidates.length} products</h3>
+      <ol className="cr-found__list">
+        {run.candidates.slice(0, 60).map((c) => (
+          <li key={c.id} className="cr-found__item">
+            <span className="cr-found__name">{c.name}</span>
+            {c.domain && <span className="cr-found__domain">{c.domain}</span>}
+            <span className="cr-found__tag">{source(c)} · {status(c)}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 

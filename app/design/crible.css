@@ -305,3 +305,12 @@ body {
   .cr-why--long { display: none; }
   .cr-why--short { display: block; }
 }
+
+/* ---------- Found so far (running) ---------- */
+.cr-found { margin-top: var(--s-4); border-top: 1px solid var(--rule); padding-top: var(--s-3); }
+.cr-found__head { font-family: var(--font-ui); font-size: var(--fs-label); letter-spacing: var(--label-track); text-transform: var(--label-case); color: var(--ink-2); margin-bottom: var(--s-2); }
+.cr-found__list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s-1) var(--s-4); max-height: 420px; overflow-y: auto; }
+.cr-found__item { display: grid; grid-template-columns: auto 1fr; column-gap: var(--s-2); align-items: baseline; padding-block: var(--s-1); border-bottom: 1px solid var(--rule); }
+.cr-found__name { font-family: var(--font-ui); font-size: var(--fs-body); color: var(--ink); }
+.cr-found__domain { font-size: var(--fs-small); color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr-found__tag { grid-column: 1 / -1; font-size: var(--fs-small); color: var(--ink-3); }
