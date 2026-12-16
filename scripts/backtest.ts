@@ -20,10 +20,11 @@ const only = arg("--only");
 const cats: Cat[] = JSON.parse(fs.readFileSync("evidence/categories.json", "utf8")).categories
   .filter((c: Cat) => c.split === split && (!only || c.slug === only));
 
-// gpt-oss-120b on either free host (Groq, then Workers AI): the same model for screen A and the baseline
-const SAME_MODEL = POOLS.screenA.filter((m) => /gpt-oss-120b/.test(m.model));
-// Qwen3.8-27B on either free host: Groq's free tier allows it 100 requests a day
-const SAME_QWEN = POOLS.screenB.filter((m) => /qwen3\.8-27b/.test(m.model));
+// gpt-oss-120b on Groq: the same model for screen A and the baseline. Workers AI's small daily allocation is
+// left to the live app (16 Dec: the back-test used it up within minutes of each reset).
+const SAME_MODEL = POOLS.screenA.filter((m) => /gpt-oss-120b/.test(m.model) && m.provider === "groq");
+// Qwen3.8-27B on Groq: its free tier allows 100 requests a day
+const SAME_QWEN = POOLS.screenB.filter((m) => /qwen3\.8-27b/.test(m.model) && m.provider === "groq");
 
 async function crible(c: Cat, ledger: Ledger) {
   const queries = await planQueries(c.product, [], ledger);
@@ -41,6 +42,7 @@ async function crible(c: Cat, ledger: Ledger) {
     }));
   }
   const read = cands.filter((x) => x.page?.ok);
+  console.log(`${c.slug}: ${hits.length} hits, ${cands.length} candidates, ${read.length} read; screening`);
   // EVAL_PLAN.md: screen A and the baseline use the same model, so screen A is pinned to it here
   // (the app falls back to other free models; the back-test waits for quota instead).
   const pools = { screenA: SAME_MODEL, screenB: SAME_QWEN };
@@ -54,6 +56,7 @@ async function crible(c: Cat, ledger: Ledger) {
           break;
         } catch (e) {
           const msg = e instanceof Error ? e.message : String(e);
+          console.log(`${c.slug} ${key} batch ${i}/${read.length} try ${tries + 1}: ${msg.slice(0, 300)}`);
           if (tries >= 90) { log.push(`${key} batch ${i} gave up: ${msg.slice(0, 160)}`); break; }
           await new Promise((r) => setTimeout(r, 60_000)); // free quota refills; wait rather than lose the batch
         }
@@ -71,7 +74,7 @@ async function baseline(c: Cat, ledger: Ledger) {
   ], { purpose: "baseline list", ledger, maxTokens: 4000 }); // room for its hidden reasoning plus 80 names
   let res;
   for (let tries = 0; ; tries++) {
-    try { res = await call(); break; } catch (e) { if (tries >= 90) throw e; await new Promise((r) => setTimeout(r, 60_000)); }
+    try { res = await call(); break; } catch (e) { console.log(`${c.slug} baseline try ${tries + 1}: ${String(e instanceof Error ? e.message : e).slice(0, 300)}`); if (tries >= 90) throw e; await new Promise((r) => setTimeout(r, 60_000)); }
   }
   const { data, ref } = res;
   return { model: ref.model, names: (data.products ?? []).map(String).slice(0, 80) };
