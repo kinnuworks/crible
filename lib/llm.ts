@@ -28,6 +28,10 @@ export const POOLS: Record<"screenA" | "screenB" | "work", ModelRef[]> = {
     // the same Qwen model on Workers AI's free allocation, when Groq's per-minute cap is busy
     { provider: "cloudflare", model: "@cf/qwen/qwen3.8-27b", family: "Alibaba Qwen" },
     { provider: "openrouter", model: "google/gemma-4-31b-it:free", family: "Google Gemma" },
+    // more free families on OpenRouter, so screen B keeps going when both Qwen hosts are spent (all share OpenRouter's free daily cap)
+    { provider: "openrouter", model: "meta/muse-ember-1.1:free", family: "Meta Muse" },
+    { provider: "openrouter", model: "google/gemma-4-26b-a4b-it:free", family: "Google Gemma" },
+    { provider: "openrouter", model: "z-ai/glm-5.3:free", family: "Zhipu GLM" },
   ],
   work: [
     { provider: "groq", model: "openai/gpt-oss-20b", family: "OpenAI gpt-oss", reasoning: "low" }, // listing names needs little reasoning; more cut the answer off

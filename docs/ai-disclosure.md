@@ -10,8 +10,8 @@ Every model and tool Crible uses runs on a free plan or is open-weight. No paid 
 | Qwen3.8-27B (Alibaba) | Groq, free tier; the same model on Workers AI's free allocation | open-weight (see its model card) | Screen B: the second, independent screen, from another model family |
 | gpt-oss-20b (OpenAI) | Groq, free tier; Workers AI as fallback | open-weight (Apache 2.0) | Writes search queries, names the products in search results, suggests a starter set of criteria, looks up sites for products named without a link |
 | Nemotron 3.5 Super (NVIDIA) | OpenRouter, free model (`:free`), key with a $0 credit limit | free model; see its OpenRouter page | Fallback for screen A when Groq's free quota is used up |
-| Gemma 4 31B (Google) | OpenRouter, free model | free model; see its OpenRouter page | Fallback for screen B |
-| GLM 5.3 (Zhipu) | OpenRouter, free model | free model; see its OpenRouter page | Fallback for the query and extraction work |
+| Gemma 4 31B and Gemma 4 26B (Google), Muse Ember 1.1 (Meta) | OpenRouter, free models | free models; see their OpenRouter pages | Fallbacks for screen B when Qwen's free quota on both hosts is used up, tried in this order: Gemma 4 31B, Muse Ember, Gemma 4 26B, then GLM 5.3 |
+| GLM 5.3 (Zhipu) | OpenRouter, free model | free model; see its OpenRouter page | Fallback for the query and extraction work, and the last fallback for screen B |
 
 Workers AI is reached through our own small Worker (`workers/crible-ai`), which accepts only the models above and only from Crible's server.
 
