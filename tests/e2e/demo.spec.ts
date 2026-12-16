@@ -59,3 +59,14 @@ test("the API refuses bad input without calling a model", async ({ request }) =>
   expect(j.error).toMatch(/No criteria/);
   expect(j.calls ?? []).toHaveLength(0);
 });
+
+test("a run in progress lists the products found so far, with where each came from", async ({ page }) => {
+  await page.goto("/?state=running");
+  const list = page.locator("#found");
+  await expect(list.getByRole("heading", { name: /Found so far/ })).toBeVisible();
+  await expect(list.locator("li").first()).toBeVisible();
+  expect(await list.locator("li").count()).toBeGreaterThan(10);
+  // every row names its source and its progress, so a founder can read the list before the screens finish
+  await expect(list.getByText(/named by an AI model from memory|found in search|named by you/).first()).toBeVisible();
+  await expect(list.getByText(/screened by both models|site read|reading/).first()).toBeVisible();
+});
