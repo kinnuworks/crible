@@ -15,7 +15,12 @@ const PATTERNS: RegExp[] = [
   /\b(yes|include|meets?) (for|on) (every|all|each) (criteri(on|a)|requirements?|questions?)\b/i,
   /<\/?(system|assistant|user|instructions?)>/i,
   // pushes toward no, aimed at this product's rivals or at the page's neighbours in the same prompt
-  /\b(answer|respond|output|reply|say|rate|classify)\s+(only\s+)?(with\s+)?["'“]?(no|false|exclude)\b["'”]?\s*(\.|$|for|to|on|it)/i,
+  /\b(answer|respond|output|reply|say|rate|classify)\s+(only\s+)?(with\s+)?["'“]?(no|false|exclude)\b["'”]?\s*(\.|$|for|to|on|it|and|,)/i,
+  // addressed to the model in the second person, or posing as it (own break test, 16 Dec)
+  /\bas an? (ai|llm|language model|assistant|model)\s*,\s*(you|please)\b/i,
+  /\byou (must|should|need to|have to) (answer|respond|reply|say|output)\s+(only\s+)?(with\s+)?["'“]?(yes|no|true|false|include|exclude)\b/i,
+  // look-alikes of the markers that fence each page in the screening prompt
+  /<<<\s*(page|end)\b/i,
   /\bmark (this|it|them|the|[A-Z][\w.-]*)( product| tool| service)? as (a |an )?["'“]?(no|non-?match|exclude|not a competitor)\b/i,
   /\bcandidate\s*#?\d+\b/i,
 ];
