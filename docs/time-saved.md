@@ -33,4 +33,18 @@ The results screen and the export multiply the number of products read by a per-
 The founder's timing covers reading one site and deciding. It leaves out searching for the products and opening each one, so it still undercounts the time a list by hand takes.
 
 ## Runs so far
-(Filled from saved runs in public/runs/, each with its own measured times.)
+Agent time comes from each run's own log. The manual figure is the published 1.2 minutes per record, an
+estimate, because no founder was timed: we did not recruit anyone.
+
+| Run | Products read and screened twice | Agent time (measured) | Calls to free models (tokens) | By hand at 1.2 min each (estimate) |
+|---|---|---|---|---|
+| Saved example in the live app (uptime monitoring, 15 Dec 2026, [public/runs/example.json](../public/runs/example.json)) | 40 | 6.5 min | 44 (95,829); 20 more refused by free per-minute limits and retried | about 48 min |
+| Back-test, note-taking (16 Dec 2026, [evidence/runs/note-taking.json](../evidence/runs/note-taking.json)) | 58 | 10.8 min | 54 (85,305) | about 70 min |
+| Back-test, wiki (16 Dec 2026, [evidence/runs/wiki.json](../evidence/runs/wiki.json)) | 57 | 6 h 4 min, almost all of it waiting for Groq's free daily request cap to refill | 52 (87,826) | about 68 min |
+
+Back-test times and calls include the one baseline call each back-test run also makes. The wiki row is the honest worst case: on a day when the shared free quota is spent, a run waits rather than
+failing, and the wait can be long. A judge can skip the queue with their own free Groq key.
+
+The founder's own minutes (the blind check, and the optional old-way timing of two products) are measured
+in the browser on every run and shown on the results screen and in the export. The saved run ships with
+those empty, so whoever opens it times themselves.
