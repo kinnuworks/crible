@@ -1,0 +1,2 @@
+category,key_n,crible_recall,baseline_recall,crible_found_any,crible_included,baseline_listed,quotes_shown,quotes_verbatim,both_hits,only_crible,only_baseline
+"project-management",117,0.1282,0.1624,0.2222,28,61,264,264,"asana;freedcamp;jira;openproject;projectlibre;projectmanager com;smartsheet;taiga;trello;wrike;zoho projects","oracle primavera eppm primavera p6;projectplace;rationalplan;taskjuggler","basecamp;clarizen;easy projects;liquidplanner;microsoft project;monday com;scoro;workfront"
