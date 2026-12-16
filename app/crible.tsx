@@ -2,7 +2,7 @@
 import { vagueWords } from "@/lib/vague";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  agentAnswer, agreementByCriterion, budget, drawSample, funnel, hashCriteria, newRun, reasonFor, screensOn, timeSaved, pickStopwatch, toCSV, toMarkdown, verdict,
+  agentAnswer, agreementByCriterion, budget, drawSample, funnel, hashCriteria, introProof, newRun, reasonFor, screensOn, timeSaved, pickStopwatch, toCSV, toMarkdown, verdict,
   type Run,
 } from "@/lib/run";
 import type { Answer, Candidate } from "@/lib/types";
@@ -21,7 +21,7 @@ function download(name: string, text: string, type: string) {
 
 const pct = (x: number) => (isNaN(x) ? "–" : `${Math.round(x * 100)}%`);
 
-export type Intro = { product: string; pages: number; candidates: number; read: number; note: string };
+export type Intro = { product: string; pages: number; candidates: number; read: number; note: string; proof?: ReturnType<typeof introProof> };
 
 export default function Crible({ intro }: { intro?: Intro }) {
   const [run, setRun] = useState<Run | null>(null);
@@ -97,7 +97,7 @@ export default function Crible({ intro }: { intro?: Intro }) {
         )}
         {run.savedNote && (() => {
           const f = funnel(run);
-          return <SavedIntro intro={{ product: run.product, pages: f.pages, candidates: f.candidates, read: f.read, note: run.savedNote }}
+          return <SavedIntro intro={{ product: run.product, pages: f.pages, candidates: f.candidates, read: f.read, note: run.savedNote, proof: introProof(run) }}
             onNew={() => { localStorage.removeItem(STORE); setRun(newRun()); }} />;
         })()}
         {run.savedNote && run.stage === "blind" && <p className="cr-steps__label">Saved run: the agent already did steps 1 and 2. You start at step 3.</p>}
@@ -615,6 +615,13 @@ function SavedIntro({ intro, onNew }: { intro: Intro; onNew?: () => void }) {
           <li><b>{intro.candidates}</b> products named</li>
           <li><b>{intro.read}</b> sites read and screened twice</li>
         </ol>
+        {intro.proof && !isNaN(intro.proof.agentMinutes) && (
+          <p className="cr-note cr-proof">
+            The agent worked {Math.round(intro.proof.agentMinutes * 10) / 10} min, with {intro.proof.calls} calls to free models ({intro.proof.tokens.toLocaleString("en-US")} tokens).
+            {" "}Reading {intro.proof.read} sites by hand at {intro.proof.manualPerProduct} min each would take about {Math.round(intro.proof.manualMinutes)} min
+            {intro.proof.manualSource === "study" ? " (a published screening time, an estimate, not a timing of you)." : " (your own timing)."}
+          </p>
+        )}
         <p className="cr-note">{intro.note}</p>
         <div className="cr-actions">
           <a href="#blind" className="ui-btn">Try the blind check on this run</a>

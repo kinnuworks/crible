@@ -196,6 +196,14 @@ export function timeSaved(run: Run) {
     manualPerProduct: perProduct, manualSource: (timed.length ? "yours" : "study") as "yours" | "study", timedProducts: timed.length };
 }
 
+/** What the first screen says about a saved run: the agent's time and model use from its own log, and the
+ *  time reading by hand would take at the per-product figure timeSaved uses. */
+export function introProof(run: Run) {
+  const b = budget(run), t = timeSaved(run);
+  return { calls: b.calls, tokens: b.tokens, agentMinutes: t.agentMinutes, read: t.read,
+    manualMinutes: t.manualMinutes, manualPerProduct: t.manualPerProduct, manualSource: t.manualSource };
+}
+
 /** Products for the old-way stopwatch: read ones outside the blind sample, so the sample stays blind. */
 export function pickStopwatch(run: Run, n: number): string[] {
   const pool = run.candidates.filter((c) => c.page?.ok && !run.blind.sample.includes(c.id));
