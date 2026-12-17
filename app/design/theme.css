@@ -1,0 +1,66 @@
+/*
+  Crible's theme: Operate's measured system (design/refs/operate/system.md).
+  Green band, grey sheet, Figtree with Geist Mono labels, orange for splits.
+  Unlayered, so it wins over base and components.
+*/
+:root {
+  --band: #005c00;
+  --paper: #ebebeb;
+  --sheet: #ffffff;
+  --sheet-2: #f7f7f7;
+  --ink: #117025;
+  --ink-2: #254540;
+  --ink-3: #56625f;
+  --rule: #e0e0e0;
+  --rule-strong: #117025;
+  --act: #117025;
+  --on-act: #f2f2f2;
+  --act-ink: #117025;
+  --mark: #cfe5d4;
+  --on-mark: #1b2f2b;
+  --ok: #117025; --ok-bg: #dcecdf;
+  --bad: #b23c06; --bad-bg: #fdebe1;
+  --warn: #b23c06; --warn-bg: #fdebe1;
+  --warn-edge: #eb5c14;
+  --focus: #117025;
+
+  --btn-bg: #117025; --btn-fg: #f2f2f2; --btn-border: #117025;
+  --ghost-bg: transparent; --ghost-fg: #117025; --ghost-border: #117025;
+  --btn-radius: 12px; --btn-fs: 18px; --btn-weight: 400;
+  --h-control: 40px; --pad-control: 16px;
+
+  --font-display: var(--font-a-sans), system-ui, sans-serif;
+  --font-heading: var(--font-display);
+  --font-ui: var(--font-a-sans), system-ui, sans-serif;
+  --font-body: var(--font-ui);
+  --font-mono: var(--font-a-mono), ui-monospace, monospace;
+  --font-accent: var(--font-display);
+  --accent-style: normal;
+  --label-font: var(--font-mono); --label-case: uppercase; --label-track: 0.02em; --label-weight: 500;
+
+  --fs-display: clamp(36px, calc(36px + 12 * ((100vw - 375px) / 1065)), 48px);
+  --fs-h2: clamp(26px, calc(26px + 6 * ((100vw - 375px) / 1065)), 32px);
+  --fs-h3: 20px;
+  --fs-lead: 20px;
+  --fs-body: 17px;
+  --fs-small: 15px;
+  --fs-label: 13px;
+  --lh-display: 1.17; --lh-heading: 1.13; --lh-body: 1.45;
+  --track-display: 0; --track-heading: 0;
+  --weight-display: 600; --weight-heading: 600; --weight-strong: 600;
+
+  --page-max: 1216px;
+  --r-control: 10px; --r-card: 8px; --r-window: 16px; --r-badge: 4px;
+  --card-edge: #e0e0e0;
+  --shadow-window: 0 1px 2px rgb(26 26 26 / 0.04), 0 12px 32px -14px rgb(14 14 14 / 0.14);
+  --shadow-lift: var(--shadow-window);
+
+  --tag-fg: #117025; --tag-bd: #117025; --tag-bg: transparent; --tag-radius: 3px;
+  --choice-on-bg: #117025; --choice-on-fg: #f2f2f2; --choice-bd: #117025; --choice-radius: 10px;
+  --agree-track: #f0f0f0; --agree-fill: #117025; --agree-band: #94ba9d;
+  --hit-bg: #d7eadb; --hit-fg: #1b2f2b;
+  --split-edge: #eb5c14;
+  --verdict-include-bg: #dcecdf; --verdict-split-bg: #fdebe1; --verdict-exclude-bg: transparent;
+  --step-now-bg: #117025; --step-now-fg: #f2f2f2;
+  --cell-bg: #85c093; --cell-fg: #0f3d1a;
+}
