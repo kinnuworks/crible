@@ -18,7 +18,7 @@ Documents the rubric asks for: [Architecture diagram](docs/architecture.md) · [
 - Human checkpoint: Criteria locked before results, a blind sample labelled before the agent's answers are shown, a final call with a written reason on every split. [Human Judgment](docs/human-judgment.md)
 - Failure handling: A yes or no whose quote isn't on the page becomes "unclear". A page that never names the product falls back to labelled search snippets. Lines in a page addressed to AI models are removed and flagged. When one free host's quota runs out, the same model on a second free host takes over. Our own break test planted 9 pages that try to steer the answers: every planted line was removed and no quote shown was off its page; the one page that lied about itself in plain words still got through, which is what the founder's blind check is for. [Responsible AI](docs/responsible-ai.md)
 - Abuse limits: Each request is charged for the searches and page reads it asks for (60 a minute per address, IPv6 grouped by /64), each server stops at 120 web searches a day, page reads go only to public web addresses, and each page sits between markers made fresh for every model call so it can't pose as another product. [Responsible AI](docs/responsible-ai.md)
-- Tests: 121 unit tests, the browser demo path on the saved run, and the build run on every push (`.github/workflows/ci.yml`). Live tests against the free model hosts run locally with keys.
+- Tests: 123 unit tests, the browser demo path on the saved run, and the build run on every push (`.github/workflows/ci.yml`). Live tests against the free model hosts run locally with keys.
 - Built with AI: The code and documents were written with an AI coding assistant, declared in the [AI Disclosure Statement](docs/ai-disclosure.md). At runtime Crible uses free-to-access models only. [Architecture diagram](docs/architecture.md)
 
 ## Try it in 30 seconds
@@ -69,7 +69,7 @@ See [docs/architecture.md](docs/architecture.md) for the diagram. In short:
 8. You get the funnel, the evidence table, your picks of the closest rivals, and a Markdown or CSV export.
 
 ## Run it yourself
-Requires Node 20+ and free keys: Groq (free tier), OpenRouter (free models, $0 credit limit) and Tavily (free plan). The second free host is a small Cloudflare Worker in `workers/crible-ai` on Workers AI's free allocation; deploy your own with `npx wrangler deploy` there and set `CRIBLE_AI_URL`, or leave it out and Crible uses the other hosts.
+Requires Node 20+ and free keys: Groq (free tier), OpenRouter (free models, $0 credit limit) and Tavily (free plan). The second free host is a small Cloudflare Worker in `workers/crible-ai` on Workers AI's free allocation; deploy your own with `npx wrangler deploy` there and set `CRIBLE_AI_URL`, or leave it out and Crible uses the other hosts. Behind your own proxy, set `TRUST_PROXY=1` so the rate limit counts each client separately; run directly, every caller shares one allowance.
 
 ```bash
 npm install

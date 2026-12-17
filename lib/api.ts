@@ -9,8 +9,14 @@ import { QuotaError, type Ledger } from "./llm";
 const hits = new Map<string, { t: number; cost: number }[]>();
 export const PER_IP_PER_MIN = 60;
 
-/** The client's address; IPv6 clients are grouped by /64, the block one subscriber usually gets. */
+/** The client's address; IPv6 clients are grouped by /64, the block one subscriber usually gets.
+ *  X-Forwarded-For is only believed behind a proxy that writes it: Vercel overwrites it with the
+ *  real client address, and a self-hosted proxy can say so with TRUST_PROXY=1. A server run directly
+ *  can't tell its callers apart, so they all share one allowance rather than each forged value
+ *  getting a fresh one. */
 export function clientKey(req: Request): string {
+  const trusted = process.env.VERCEL === "1" || process.env.TRUST_PROXY === "1";
+  if (!trusted) return "direct";
   const ip = (req.headers.get("x-forwarded-for") ?? "local").split(",")[0].trim().toLowerCase();
   if (!ip.includes(":")) return ip;
   const [head, tail = ""] = ip.split("::");
