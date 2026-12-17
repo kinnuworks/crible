@@ -47,8 +47,8 @@ export function safeUrl(raw: string): string | null {
   try { u = new URL(raw); } catch { return null; }
   if (u.protocol !== "https:" && u.protocol !== "http:") return null;
   if (u.username || u.password) return null;
-  const h = u.hostname.toLowerCase();
-  if (!h.includes(".") || h.startsWith("[")) return null; // single labels (localhost) and IPv6 literals
+  const h = u.hostname.toLowerCase().replace(/\.+$/, ""); // "localhost." is localhost
+  if (!h || !h.includes(".") || h.startsWith("[")) return null; // single labels (localhost) and IPv6 literals
   if (/^[\d.]+$/.test(h) || /^0x/i.test(h)) return null; // IPv4 literals in any form
   if (/\.(local|localhost|internal|lan|home|corp|intranet|test|invalid)$/.test(h)) return null;
   return u.toString();
