@@ -39,6 +39,11 @@ describe("page reads only go to public web addresses", () => {
       expect(safeUrl(u), u).toBeNull();
     }
   });
+  it("refuses the same hosts written with a trailing dot", () => {
+    for (const u of ["http://localhost./a", "http://metadata.google.internal./", "http://foo.local./", "http://127.0.0.1./", "http://localhost../"]) {
+      expect(safeUrl(u), u).toBeNull();
+    }
+  });
   it("keeps ordinary sites, normalised", () => {
     expect(safeUrl("https://Example.com/pricing?a=1")).toBe("https://example.com/pricing?a=1");
     expect(safeUrl("http://uptime.kuma.pet/")).toBe("http://uptime.kuma.pet/");
