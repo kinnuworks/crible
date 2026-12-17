@@ -42,14 +42,27 @@ describe("second look: who gets one", () => {
 });
 
 describe("second look: which page", () => {
-  it("tries the product's own other pages from search first, then its features, pricing and about pages, never another site", () => {
+  it("tries the product's features and pricing pages first, then its own other pages from search, never another site", () => {
     const urls = secondUrls(cand({}, {}));
-    expect(urls[0]).toBe("https://acme.com/blog/launch");
-    expect(urls).toContain("https://acme.com/features");
-    expect(urls).toContain("https://acme.com/pricing");
+    expect(urls[0]).toBe("https://acme.com/features");
+    expect(urls[1]).toBe("https://acme.com/pricing");
+    expect(urls).toContain("https://acme.com/blog/launch");
     expect(urls.every((u) => new URL(u).hostname.endsWith("acme.com"))).toBe(true);
     expect(urls).not.toContain("https://acme.com/");
     expect(urls.length).toBeLessThanOrEqual(3);
+  });
+
+  it("never picks a page about other products: alternatives, versus, comparison or best-of pages", () => {
+    const c = cand({}, {}, { hits: [
+      { url: "https://acme.com/learn/onenote-alternatives", title: "", snippet: "", via: "web" },
+      { url: "https://acme.com/blog/acme-vs-notion", title: "", snippet: "", via: "web" },
+      { url: "https://acme.com/compare/evernote", title: "", snippet: "", via: "web" },
+      { url: "https://acme.com/blog/best-note-taking-apps", title: "", snippet: "", via: "web" },
+      { url: "https://acme.com/competitors", title: "", snippet: "", via: "web" },
+    ] });
+    const urls = secondUrls(c, 10);
+    expect(urls.some((u) => /alternatives|-vs-|compare|best-|competitors/.test(u))).toBe(false);
+    expect(urls).toContain("https://acme.com/features");
   });
 });
 
