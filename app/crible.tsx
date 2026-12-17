@@ -510,7 +510,7 @@ function Results({ run, update }: { run: Run; update: (fn: (r: Run) => Run) => v
         <li><b>{f.pages}</b> search results</li>
         <li><b>{f.candidates}</b> different products found</li>
         <li><b>{f.read}</b> sites read</li>
-        <li data-verdict="include"><b>{f.include}</b> {f.include === 1 ? "meets" : "meet"} all your criteria</li>
+        <li data-verdict="include"><b>{f.include}</b> meet all your criteria</li>
         <li data-verdict="split"><b>{f.split}</b> {f.split === 1 ? "needs" : "need"} your call</li>
         <li data-verdict="exclude"><b>{f.exclude}</b> excluded, each with a reason</li>
       </ol>
@@ -678,7 +678,7 @@ function SavedIntro({ intro, onNew }: { intro: Intro; onNew?: () => void }) {
         <p className="cr-note">This is a saved run for: <i>{intro.product}</i></p>
         {intro.proof && !isNaN(intro.proof.agentMinutes) && (
           <p className="cr-note cr-proof">
-            <b>Time:</b> the agent took {Math.round(intro.proof.agentMinutes * 10) / 10} min ({intro.proof.calls} calls to free models, {intro.proof.tokens.toLocaleString("en-US")} tokens).
+            <b>Time:</b> The agent worked {Math.round(intro.proof.agentMinutes * 10) / 10} min, with {intro.proof.calls} calls to free models ({intro.proof.tokens.toLocaleString("en-US")} tokens).
             {" "}By hand: {intro.proof.read} sites × {intro.proof.manualPerProduct} min a site ≈ {Math.round(intro.proof.manualMinutes)} min
             {intro.proof.manualSource === "study" ? " (a published per-record screening time, an estimate, not a timing of you)." : " (your own timing)."}
           </p>
@@ -687,7 +687,7 @@ function SavedIntro({ intro, onNew }: { intro: Intro; onNew?: () => void }) {
           <li><b>{intro.pages}</b> search results</li>
           <li><b>{intro.candidates}</b> different products found</li>
           <li><b>{intro.read}</b> sites read and checked by both models</li>
-          {intro.include !== undefined && <li data-verdict="include"><b>{intro.include}</b> {intro.include === 1 ? "meets" : "meet"} all your criteria</li>}
+          {intro.include !== undefined && <li data-verdict="include"><b>{intro.include}</b> {intro.include === 1 ? "passes" : "pass"} every criterion</li>}
           {intro.split !== undefined && <li data-verdict="split"><b>{intro.split}</b> {intro.split === 1 ? "needs" : "need"} your call</li>}
         </ol>
         <p className="cr-note">{intro.note}</p>
