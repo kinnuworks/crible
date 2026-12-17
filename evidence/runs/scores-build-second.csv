@@ -1,2 +1,3 @@
 category,key_n,crible_recall,baseline_recall,crible_found_any,crible_included,baseline_listed,quotes_shown,quotes_verbatim,both_hits,only_crible,only_baseline
 "note-taking",42,0.2143,0.3810,0.3333,24,76,290,290,"bear;evernote;joplin;microsoft onenote;notes;notion;obsidian;roam;simplenote","","dropbox paper;google keep;logseq;tiddlywiki;ulysses;zettlr;zoho notebook"
+"wiki",47,0.2340,0.2979,0.4681,22,67,307,307,"mediawiki;moinmoin;pmwiki;semantic mediawiki;tiki wiki cms groupware;wiki js;xwiki","bookstack;sharepoint;sharepoint foundation;sharepoint server","bluespice;confluence;dokuwiki;foswiki;notion;twiki;wikispaces"
