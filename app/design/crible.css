@@ -249,7 +249,7 @@ body { background-color: var(--band, var(--paper)); }
 :root .cr-intro {
   grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
   grid-template-areas: "lead art" "copy art" "run run";
-  padding-top: var(--s-7); align-items: start;
+  padding-top: 0; align-items: start;
 }
 :root .cr-intro__art {
   display: block; grid-area: art; align-self: stretch; min-height: 480px;
@@ -261,7 +261,7 @@ body { background-color: var(--band, var(--paper)); }
 :root .cr-lede { color: var(--ink); font-size: var(--fs-lead); line-height: 1.65; }
 :root .cr-why { border-left: 0; padding-left: 0; color: var(--ink-2); }
 :root .cr-intro__run {
-  margin-top: var(--s-5); padding: var(--s-6);
+  margin-top: 0; padding: var(--s-6);
   background: #19615c; color: #fffcf7;
   clip-path: polygon(56px 0, 100% 0, 100% 100%, 0 100%, 0 56px);
   --ink: #fffcf7; --ink-2: #f1ede4; --ink-3: #dcebe7; --act-ink: #fae59b;
@@ -335,3 +335,11 @@ body { background-color: var(--band, var(--paper)); }
 .cr-found__name { font-family: var(--font-ui); font-size: var(--fs-body); color: var(--ink); }
 .cr-found__domain { font-size: var(--fs-small); color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cr-found__tag { grid-column: 1 / -1; font-size: var(--fs-small); color: var(--ink-3); }
+
+/* Short laptop screens (1366x768 and the like): keep the saved run's numbers on the first screen. */
+@media (min-width: 761px) and (max-height: 820px) {
+  :root .cr-intro h2 { font-size: 52px; }
+  :root .cr-intro__copy { gap: var(--s-3); }
+  :root .cr-intro__run { padding: var(--s-5) var(--s-6); }
+  :root .cr-intro__art { min-height: 0; }
+}

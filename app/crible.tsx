@@ -675,7 +675,14 @@ function SavedIntro({ intro, onNew }: { intro: Intro; onNew?: () => void }) {
         <p className="cr-why cr-why--short">Two AI models check every product, each quoting the site. When they disagree, you make the call.</p>
       </div>
       <div className="cr-intro__run">
-        <p className="cr-note">This is a saved run for: <i>{intro.product}</i></p>
+        <p className="cr-note">This is a saved run for: <i>{intro.product}</i> ({intro.pages} search results)</p>
+        <ol className="cr-funnel">
+          <li><b>{intro.candidates}</b> products found</li>
+          <li><b>{intro.read}</b> sites read by both models</li>
+          {intro.proof && !isNaN(intro.proof.agentMinutes) && <li><b>{Math.round(intro.proof.agentMinutes * 10) / 10}</b> minutes of agent time (by hand ≈ {Math.round(intro.proof.manualMinutes)} min{intro.proof.manualSource === "study" ? ", est." : ""})</li>}
+          {intro.include !== undefined && <li data-verdict="include"><b>{intro.include}</b> {intro.include === 1 ? "passes" : "pass"} every criterion</li>}
+          {intro.split !== undefined && <li data-verdict="split"><b>{intro.split}</b> {intro.split === 1 ? "needs" : "need"} your call</li>}
+        </ol>
         {intro.proof && !isNaN(intro.proof.agentMinutes) && (
           <p className="cr-note cr-proof">
             <b>Time:</b> The agent worked {Math.round(intro.proof.agentMinutes * 10) / 10} min, with {intro.proof.calls} calls to free models ({intro.proof.tokens.toLocaleString("en-US")} tokens).
@@ -683,13 +690,6 @@ function SavedIntro({ intro, onNew }: { intro: Intro; onNew?: () => void }) {
             {intro.proof.manualSource === "study" ? " (a published per-record screening time, an estimate, not a timing of you)." : " (your own timing)."}
           </p>
         )}
-        <ol className="cr-funnel">
-          <li><b>{intro.pages}</b> search results</li>
-          <li><b>{intro.candidates}</b> different products found</li>
-          <li><b>{intro.read}</b> sites read and checked by both models</li>
-          {intro.include !== undefined && <li data-verdict="include"><b>{intro.include}</b> {intro.include === 1 ? "passes" : "pass"} every criterion</li>}
-          {intro.split !== undefined && <li data-verdict="split"><b>{intro.split}</b> {intro.split === 1 ? "needs" : "need"} your call</li>}
-        </ol>
         <p className="cr-note">{intro.note}</p>
         <div className="cr-actions">
           <a href="#blind" className="ui-btn">Try the blind check on this run</a>
