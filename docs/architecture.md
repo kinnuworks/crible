@@ -20,6 +20,7 @@ flowchart LR
     R["/api/read<br/>read each product's own site;<br/>reject pages that never name it"]
     SA["/api/screen A<br/>model family 1"]
     SB["/api/screen B<br/>model family 2"]
+    L["Second look: a product whose page left a<br/>criterion open, with no quoted 'no', gets one<br/>more page from its own site (/api/read),<br/>screened again on the open criteria only"]
     Q{{"Quote check in code:<br/>a yes/no whose quote is not<br/>on the page becomes 'unclear'"}}
   end
   subgraph Free["Free services only"]
@@ -33,6 +34,8 @@ flowchart LR
   R --> SA & SB
   SA --> Q
   SB --> Q
+  Q --> L
+  L -- "open criteria only" --> SA & SB
   Q --> S5 --> S6
   S6 -- "re-check only the edited criterion" --> SA & SB
   S6 --> S7
@@ -44,4 +47,6 @@ flowchart LR
 
 The two screens never see each other's answers. The agent calls a criterion "yes" or "no" only when
 both screens agree and each answer carries a quote found on the product's own page; anything else is
-shown as a split for the founder to decide.
+shown as a split for the founder to decide. When the first page leaves a criterion open, the agent reads
+one more page from the product's own site before it hands the question to the founder; a quote from
+that page names the page it came from.

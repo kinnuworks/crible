@@ -31,9 +31,10 @@ See [docs/architecture.md](docs/architecture.md) for the diagram. In short:
 2. The agent writes search queries, searches the web and Hacker News, and names the products each result mentions. A name the result never mentions is dropped in code.
 3. It reads each product's own site. A page that never names the product is treated as the wrong site, and the search snippets are used instead, labelled as such.
 4. Two models from different families screen every product on every criterion, separately, each answer with a quote. Code checks every quote against the page; a yes or no whose quote isn't on the page becomes "unclear".
-5. You label a blind sample of 15. Then Crible shows agreement per criterion with a 95% interval, and every split.
-6. Rewrite a fuzzy criterion and only that criterion is checked again; the change is logged after the lock.
-7. You get the funnel, the evidence table, your picks of the closest rivals, and a Markdown or CSV export.
+5. When a product's page leaves a criterion open and nothing on it is a quoted "no", the agent reads one more page from the same site (a page search found, or its features, pricing or about page) and asks both models again about the open criteria only. A quote from that page names the page it came from.
+6. You label a blind sample of 15. Then Crible shows agreement per criterion with a 95% interval, and every split.
+7. Rewrite a fuzzy criterion and only that criterion is checked again; the change is logged after the lock.
+8. You get the funnel, the evidence table, your picks of the closest rivals, and a Markdown or CSV export.
 
 ## Run it yourself
 Requires Node 20+ and free keys: Groq (free tier), OpenRouter (free models, $0 credit limit) and Tavily (free plan). The second free host is a small Cloudflare Worker in `workers/crible-ai` on Workers AI's free allocation; deploy your own with `npx wrangler deploy` there and set `CRIBLE_AI_URL`, or leave it out and Crible uses the other hosts.
