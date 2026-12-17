@@ -14,20 +14,26 @@ export function openCriteria(c: Candidate, criteria: Criterion[]): string[] {
   return criteria.filter((_, i) => answers[i] !== "yes").map((cr) => cr.id);
 }
 
-/** Up to three other pages on the product's own site: pages search already found, then its
- *  features, pricing and about pages. */
+/** Up to three other pages on the product's own site: its features and pricing pages, then pages
+ *  search found there, then its about page. Pages about other products (alternatives, versus,
+ *  comparison, best-of lists) are skipped: a quote from one can describe a rival. */
 export function secondUrls(c: Candidate, max = 3): string[] {
   let origin: string;
   try { origin = new URL(c.url).origin; } catch { return []; }
   const seen = new Set([c.url, c.page?.url, origin, `${origin}/`].filter(Boolean) as string[]);
   const host = new URL(origin).hostname.replace(/^www\./, "");
-  const own = c.hits.map((h) => h.url).filter((u) => u && !seen.has(u) && sameSite(u, host));
+  const own = c.hits.map((h) => h.url).filter((u) => u && !seen.has(u) && sameSite(u, host) && !aboutOthers(u));
   const out: string[] = [];
-  for (const u of [...own, `${origin}/features`, `${origin}/pricing`, `${origin}/about`]) {
+  for (const u of [`${origin}/features`, `${origin}/pricing`, ...own, `${origin}/about`]) {
     if (!seen.has(u)) { seen.add(u); out.push(u); }
     if (out.length >= max) break;
   }
   return out;
+}
+
+function aboutOthers(u: string): boolean {
+  try { return /alternative|[-_/]vs[-_/.]|versus|compar|competitor|(^|[-_/])best[-_]|(^|[-_/])top-\d/i.test(new URL(u).pathname); }
+  catch { return true; }
 }
 
 /** Folds the second page's answers into a screen: only a yes or no with a quote found on that
