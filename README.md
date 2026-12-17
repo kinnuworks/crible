@@ -13,6 +13,7 @@ Documents the rubric asks for: [Architecture diagram](docs/architecture.md) · [
 ![The saved run: the intro, one product labelled blind, then the rows where the founder and the agent split](docs/media/crible-loop.gif)
 
 ## What a judge can check
+- Evidence: no real users yet. A back-test on public data (Wikipedia comparison pages for 7 held-out categories, revisions pinned 15 Dec 2026) found all 2,374 quotes shown word for word on their pages, but Crible kept fewer listed products than a plain list from the same free model: 0.17 against 0.30 (95% interval for the difference -0.20 to -0.06), a fail by the rule we set before the run. Our own break test (we tried to make it fail) is below too. [Evidence](#evidence)
 - Time: Every run times the agent and the founder. The saved run: the agent worked 6.5 minutes on its own to read and screen 40 products. Before the blind check, the founder can screen two products the old way (open the site, decide); the results then use their own measured minutes per product instead of the published estimate. [Time-Saved Report](docs/time-saved.md)
 - Budget: The saved run made 44 successful model calls, 95,829 tokens, all on free tiers; 20 more calls were refused by free per-minute limits and retried. Every run shows its own count at the foot of the page. [AI Disclosure Statement](docs/ai-disclosure.md)
 - Human checkpoint: Criteria locked before results, a blind sample labelled before the agent's answers are shown, a final call with a written reason on every split. [Human Judgment](docs/human-judgment.md)
