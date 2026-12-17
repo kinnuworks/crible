@@ -21,7 +21,7 @@ function download(name: string, text: string, type: string) {
 
 const pct = (x: number) => (isNaN(x) ? "–" : `${Math.round(x * 100)}%`);
 
-export type Intro = { product: string; pages: number; candidates: number; read: number; note: string; proof?: ReturnType<typeof introProof> };
+export type Intro = { product: string; pages: number; candidates: number; read: number; include?: number; split?: number; note: string; proof?: ReturnType<typeof introProof> };
 
 export default function Crible({ intro }: { intro?: Intro }) {
   const [run, setRun] = useState<Run | null>(null);
@@ -101,7 +101,7 @@ export default function Crible({ intro }: { intro?: Intro }) {
         )}
         {run.savedNote && (() => {
           const f = funnel(run);
-          return <SavedIntro intro={{ product: run.product, pages: f.pages, candidates: f.candidates, read: f.read, note: run.savedNote, proof: introProof(run) }}
+          return <SavedIntro intro={{ product: run.product, pages: f.pages, candidates: f.candidates, read: f.read, include: f.include, split: f.split, note: run.savedNote, proof: introProof(run) }}
             onNew={() => { localStorage.removeItem(STORE); setRun(newRun()); }} />;
         })()}
         </div>
@@ -507,8 +507,8 @@ function Results({ run, update }: { run: Run; update: (fn: (r: Run) => Run) => v
   return (
     <section className="cr-stage">
       <ol className="cr-funnel cr-funnel--result">
-        <li><b>{f.pages}</b> pages found</li>
-        <li><b>{f.candidates}</b> products named</li>
+        <li><b>{f.pages}</b> search results</li>
+        <li><b>{f.candidates}</b> different products found</li>
         <li><b>{f.read}</b> sites read</li>
         <li data-verdict="include"><b>{f.include}</b> meet all your criteria</li>
         <li data-verdict="split"><b>{f.split}</b> need your call</li>
@@ -670,22 +670,24 @@ function SavedIntro({ intro, onNew }: { intro: Intro; onNew?: () => void }) {
         <h2>Who else does <em className="cr-turn">what you do</em>?</h2>
       </div>
       <div className="cr-intro__copy">
-        <p className="cr-lede">Crible reads every competing product&apos;s own site, checks it against your definition of a competitor, and shows you where you and the agent disagree.</p>
-        <p className="cr-why cr-why--long">Two AI models from different families check every product separately, each quoting the site. Where they disagree, Crible says so instead of picking one, and you make the call. (A <i>crible</i> is a sieve in French.)</p>
-        <p className="cr-why cr-why--short">Two AI models check every product, each quoting the site. Where they disagree, you make the call.</p>
+        <p className="cr-lede">Crible reads every competing product&apos;s own site and checks it against your definition of a competitor, quoting the line behind each answer.</p>
+        <p className="cr-why cr-why--long">Two AI models from different families check every product separately. When the two models disagree, Crible says so instead of picking one, and you make the call. Before you see their answers, you judge 15 products yourself, so you know how far to trust the rest. (A <i>crible</i> is a sieve in French.)</p>
+        <p className="cr-why cr-why--short">Two AI models check every product, each quoting the site. When they disagree, you make the call.</p>
       </div>
       <div className="cr-intro__run">
         <p className="cr-note">This is a saved run for: <i>{intro.product}</i></p>
         <ol className="cr-funnel">
-          <li><b>{intro.pages}</b> pages found</li>
-          <li><b>{intro.candidates}</b> products named</li>
-          <li><b>{intro.read}</b> sites read and screened twice</li>
+          <li><b>{intro.pages}</b> search results</li>
+          <li><b>{intro.candidates}</b> different products found</li>
+          <li><b>{intro.read}</b> sites read and checked by both models</li>
+          {intro.include !== undefined && <li data-verdict="include"><b>{intro.include}</b> meet all your criteria</li>}
+          {intro.split !== undefined && <li data-verdict="split"><b>{intro.split}</b> need your call</li>}
         </ol>
         {intro.proof && !isNaN(intro.proof.agentMinutes) && (
           <p className="cr-note cr-proof">
-            The agent worked {Math.round(intro.proof.agentMinutes * 10) / 10} min, with {intro.proof.calls} calls to free models ({intro.proof.tokens.toLocaleString("en-US")} tokens).
-            {" "}Reading {intro.proof.read} sites by hand at {intro.proof.manualPerProduct} min each would take about {Math.round(intro.proof.manualMinutes)} min
-            {intro.proof.manualSource === "study" ? " (a published screening time, an estimate, not a timing of you)." : " (your own timing)."}
+            <b>Time:</b> the agent took {Math.round(intro.proof.agentMinutes * 10) / 10} min ({intro.proof.calls} calls to free models, {intro.proof.tokens.toLocaleString("en-US")} tokens).
+            {" "}By hand: {intro.proof.read} sites × {intro.proof.manualPerProduct} min a site ≈ {Math.round(intro.proof.manualMinutes)} min
+            {intro.proof.manualSource === "study" ? " (a published per-record screening time, an estimate, not a timing of you)." : " (your own timing)."}
           </p>
         )}
         <p className="cr-note">{intro.note}</p>

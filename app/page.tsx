@@ -8,7 +8,7 @@ function savedIntro(): Intro | undefined {
   try {
     const run = JSON.parse(readFileSync(join(process.cwd(), "public/runs/example.json"), "utf8")) as Run;
     const f = funnel(run);
-    return { product: run.product, pages: f.pages, candidates: f.candidates, read: f.read, note: run.savedNote ?? "", proof: introProof(run) };
+    return { product: run.product, pages: f.pages, candidates: f.candidates, read: f.read, include: f.include, split: f.split, note: run.savedNote ?? "", proof: introProof(run) };
   } catch {
     return undefined; // no saved run: the app opens on a new run instead
   }
