@@ -2,7 +2,7 @@
 // plus one more page from each unsettled product's own site, screened again on its open criteria
 // by the same two models. Writes evidence/runs/<slug>-second.json; score it with
 //   python3 evidence/score.py --split build --suffix -second
-// Usage: npx tsx scripts/second-look.ts --only note-taking
+// Usage: npx tsx --conditions=react-server scripts/second-look.ts [--only note-taking]
 import fs from "node:fs";
 import "../tests/setup-env";
 import { POOLS, ledgerTotals, type Ledger } from "../lib/llm";
