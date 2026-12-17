@@ -99,10 +99,10 @@ describe("second look: the read route", () => {
       }));
       const j = await res.json();
       expect(asked.some((u) => u.includes("evil.example.org"))).toBe(false);
-      const a = j.pages.find((p: { id: string }) => p.id === "a").page;
+      const a = j.result.pages.find((p: { id: string }) => p.id === "a").page;
       expect(a.ok).toBe(true);
       expect(a.url).toBe("https://acme.com/features");
-      const b = j.pages.find((p: { id: string }) => p.id === "b").page;
+      const b = j.result.pages.find((p: { id: string }) => p.id === "b").page;
       expect(b.ok).toBe(false);
       expect(b.kind).not.toBe("snippets");
     } finally {
