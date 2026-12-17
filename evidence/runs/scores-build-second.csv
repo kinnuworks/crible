@@ -1,0 +1,2 @@
+category,key_n,crible_recall,baseline_recall,crible_found_any,crible_included,baseline_listed,quotes_shown,quotes_verbatim,both_hits,only_crible,only_baseline
+"note-taking",42,0.2143,0.3810,0.3333,24,76,290,290,"bear;evernote;joplin;microsoft onenote;notes;notion;obsidian;roam;simplenote","","dropbox paper;google keep;logseq;tiddlywiki;ulysses;zettlr;zoho notebook"
