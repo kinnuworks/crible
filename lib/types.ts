@@ -6,10 +6,14 @@ export type Page = { url: string; title: string; text: string; ok: boolean; erro
   injected?: string[] };
 export type CriterionJudgement = { criterionId: string; answer: Answer; quote: string; quoteOk: boolean; note?: string;
   /** the model's own answer, before an unverified quote turned it into 'unclear' */
-  claimed?: Answer };
+  claimed?: Answer;
+  /** the page the quote came from, when it isn't the candidate's first page (a second look) */
+  source?: string };
 export type Screen = { model: string; family: string; judgements: CriterionJudgement[]; decision: "include" | "exclude" | "unclear" };
 export type Candidate = {
   id: string; name: string; domain: string; url: string;
   hits: SourceHit[]; fromFounder: boolean;
   page?: Page; screenA?: Screen; screenB?: Screen;
+  /** a second page from the product's own site, read when the first left criteria open */
+  second?: { page: Page; criteria: string[]; screened?: { A?: boolean; B?: boolean } };
 };

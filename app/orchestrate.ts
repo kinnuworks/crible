@@ -5,6 +5,7 @@ import type { CallRow, Run } from "@/lib/run";
 import type { Candidate } from "@/lib/types";
 import { dedupeByDomain, founderCandidates, rankCandidates } from "@/lib/merge";
 import { MAX_CANDIDATES } from "@/lib/limits";
+import { mergeSecond, openCriteria, secondUrls } from "@/lib/second";
 
 export class Paused extends Error {
   constructor(msg: string, readonly quota = false, readonly calls: CallRow[] = []) { super(msg); }
@@ -117,11 +118,57 @@ export async function advance(run: Run, update: Update, log: (s: string) => void
       const { result, calls } = await withRefill(() => post<{ screens: Record<string, Candidate["screenA"]> }>(
         "/api/screen", { which, product: run.product, criteria: run.criteria, candidates: batch }, groqKey), log);
       addCalls(calls);
-      update((r) => ({ ...r, candidates: r.candidates.map((c) => (result.screens[c.id] ? { ...c, [key]: result.screens[c.id] } : c)) }));
+      const put = (c: Candidate) => (result.screens[c.id] ? { ...c, [key]: result.screens[c.id] } : c);
+      update((r) => ({ ...r, candidates: r.candidates.map(put) }));
+      run = { ...run, candidates: run.candidates.map(put) };
     }
   };
   // the two screens use different models with separate free quotas, so they run side by side
   await Promise.all([screenSide("A"), screenSide("B")]);
+  await secondLook(run, update, addCalls, log, groqKey);
+}
+
+/** Second look: a product whose page left a criterion open, with no quoted "no", gets one more page
+ *  from its own site, and both screens answer again on the open criteria only. */
+async function secondLook(run: Run, update: Update, addCalls: (c: CallRow[]) => void, log: (s: string) => void, groqKey?: string) {
+  const need = run.candidates.filter((c) => openCriteria(c, run.criteria).length > 0);
+  for (let i = 0; i < need.length; i += 5) {
+    const items = need.slice(i, i + 5);
+    log(`Second look: reading another page for ${i + 1}-${Math.min(i + 5, need.length)} of ${need.length} products their first page didn't settle`);
+    const { result } = await withRefill(() => post<{ pages: { id: string; page: Candidate["page"] }[] }>("/api/read",
+      { items: items.map((c) => ({ id: c.id, name: c.name, url: c.url, hits: [], second: secondUrls(c) })) }), log);
+    const open = new Map(items.map((c) => [c.id, openCriteria(c, run.criteria)]));
+    const put = (c: Candidate) => {
+      const p = result.pages.find((x) => x.id === c.id)?.page;
+      return p && open.has(c.id) ? { ...c, second: { page: p, criteria: open.get(c.id)! } } : c;
+    };
+    update((r) => ({ ...r, candidates: r.candidates.map(put) }));
+    run = { ...run, candidates: run.candidates.map(put) };
+  }
+  const side = async (which: "A" | "B") => {
+    const key = which === "A" ? "screenA" : "screenB";
+    const todo = run.candidates.filter((c) => c.second?.page.ok && !c.second.screened?.[which]);
+    // products with the same open criteria are screened together, on those criteria only
+    const groups = new Map<string, Candidate[]>();
+    for (const c of todo) groups.set(c.second!.criteria.join(","), [...(groups.get(c.second!.criteria.join(",")) ?? []), c]);
+    for (const [ids, group] of groups) {
+      const criteria = run.criteria.filter((cr) => ids.split(",").includes(cr.id));
+      for (let i = 0; i < group.length; i += SCREEN_BATCH) {
+        const batch = group.slice(i, i + SCREEN_BATCH);
+        log(`Second look, screen ${which}: ${batch.map((c) => c.name).join(", ")}`);
+        const { result, calls } = await withRefill(() => post<{ screens: Record<string, Candidate["screenA"]> }>(
+          "/api/screen", { which, product: run.product, criteria, candidates: batch.map((c) => ({ ...c, url: c.second!.page.url, page: c.second!.page })) }, groqKey), log);
+        addCalls(calls);
+        const done = new Set(batch.map((c) => c.id));
+        const put = (c: Candidate) => (done.has(c.id) && c.second
+          ? { ...c, [key]: mergeSecond(c[key], result.screens[c.id], c.second.page.url), second: { ...c.second, screened: { ...c.second.screened, [which]: true } } }
+          : c);
+        update((r) => ({ ...r, candidates: r.candidates.map(put) }));
+        run = { ...run, candidates: run.candidates.map(put) };
+      }
+    }
+  };
+  await Promise.all([side("A"), side("B")]);
 }
 
 /** Re-screens every read candidate on one edited criterion only, on both screens. */

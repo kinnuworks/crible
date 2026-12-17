@@ -53,10 +53,12 @@ def included(run, criteria):
 
 def main():
     split = sys.argv[sys.argv.index("--split") + 1] if "--split" in sys.argv else "build"
+    # --suffix -second scores the second-look replays (scripts/second-look.ts) instead of the original runs
+    suffix = sys.argv[sys.argv.index("--suffix") + 1] if "--suffix" in sys.argv else ""
     cats = [c for c in json.loads((ROOT / "categories.json").read_text())["categories"] if c["split"] == split]
     rows = []
     for c in cats:
-        key_f, run_f = ROOT / "data" / f"{c['slug']}.json", ROOT / "runs" / f"{c['slug']}.json"
+        key_f, run_f = ROOT / "data" / f"{c['slug']}.json", ROOT / "runs" / f"{c['slug']}{suffix}.json"
         if not key_f.exists() or not run_f.exists():
             print(f"{c['slug']}: missing {'answer key' if not key_f.exists() else 'run'}, skipped")
             continue
@@ -78,7 +80,7 @@ def main():
         })
     if not rows:
         return 1
-    out = ROOT / "runs" / f"scores-{split}.csv"
+    out = ROOT / "runs" / f"scores-{split}{suffix}.csv"
     cols = list(rows[0])
     with open(out, "w") as f:
         f.write(",".join(cols) + "\n")
