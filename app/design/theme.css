@@ -1,66 +1,67 @@
 /*
-  Crible's theme: Operate's measured system (design/refs/operate/system.md).
-  Green band, grey sheet, Figtree with Geist Mono labels, orange for splits.
+  Crible's theme: Syllabus's measured system (design/refs/syllabus/system.md), picked 17 Dec.
+  Cream page, navy ink, Instrument Sans with DM Mono button labels, square corners,
+  flat navy offset shadows, deep green panels and a yellow highlighter.
   Unlayered, so it wins over base and components.
 */
 :root {
-  --band: #005c00;
-  --paper: #ebebeb;
+  --band: #fffcf7;
+  --paper: #fffcf7;
   --sheet: #ffffff;
-  --sheet-2: #f7f7f7;
-  --ink: #117025;
-  --ink-2: #254540;
-  --ink-3: #56625f;
-  --rule: #e0e0e0;
-  --rule-strong: #117025;
-  --act: #117025;
-  --on-act: #f2f2f2;
-  --act-ink: #117025;
-  --mark: #cfe5d4;
-  --on-mark: #1b2f2b;
-  --ok: #117025; --ok-bg: #dcecdf;
-  --bad: #b23c06; --bad-bg: #fdebe1;
-  --warn: #b23c06; --warn-bg: #fdebe1;
-  --warn-edge: #eb5c14;
-  --focus: #117025;
+  --sheet-2: #fdf6e8;
+  --ink: #0d0129;
+  --ink-2: #0d0129;
+  --ink-3: #3d3654;
+  --rule: #d9d3e0;
+  --rule-strong: #0d0129;
+  --act: #0d0129;
+  --on-act: #fffcf7;
+  --act-ink: #123463;
+  --mark: #fae59b;
+  --on-mark: #0d0129;
+  --ok: #19615c; --ok-bg: #d6ebe6;
+  --bad: #8c3a28; --bad-bg: #f6dfd7;
+  --warn: #8c3a28; --warn-bg: #f6dfd7;
+  --warn-edge: #b0543e;
+  --focus: #123463;
 
-  --btn-bg: #117025; --btn-fg: #f2f2f2; --btn-border: #117025;
-  --ghost-bg: transparent; --ghost-fg: #117025; --ghost-border: #117025;
-  --btn-radius: 12px; --btn-fs: 18px; --btn-weight: 400;
-  --h-control: 40px; --pad-control: 16px;
+  --btn-bg: #fae59b; --btn-fg: #0d0129; --btn-border: #0d0129;
+  --ghost-bg: transparent; --ghost-fg: #0d0129; --ghost-border: #0d0129;
+  --btn-radius: 0; --btn-fs: 16px; --btn-weight: 400;
+  --h-control: 48px; --pad-control: 28px;
 
-  --font-display: var(--font-a-sans), system-ui, sans-serif;
+  --font-display: var(--font-sans-face), system-ui, sans-serif;
   --font-heading: var(--font-display);
-  --font-ui: var(--font-a-sans), system-ui, sans-serif;
+  --font-ui: var(--font-sans-face), system-ui, sans-serif;
   --font-body: var(--font-ui);
-  --font-mono: var(--font-a-mono), ui-monospace, monospace;
+  --font-mono: var(--font-mono-face), ui-monospace, monospace;
   --font-accent: var(--font-display);
   --accent-style: normal;
-  --label-font: var(--font-mono); --label-case: uppercase; --label-track: 0.02em; --label-weight: 500;
+  --label-font: var(--font-ui); --label-case: none; --label-track: 0; --label-weight: 600;
 
-  --fs-display: clamp(36px, calc(36px + 12 * ((100vw - 375px) / 1065)), 48px);
-  --fs-h2: clamp(26px, calc(26px + 6 * ((100vw - 375px) / 1065)), 32px);
-  --fs-h3: 20px;
+  --fs-display: clamp(40px, calc(40px + 24 * ((100vw - 375px) / 1065)), 64px);
+  --fs-h2: clamp(30px, calc(30px + 18 * ((100vw - 375px) / 1065)), 48px);
+  --fs-h3: 24px;
   --fs-lead: 20px;
   --fs-body: 17px;
   --fs-small: 15px;
   --fs-label: 13px;
-  --lh-display: 1.17; --lh-heading: 1.13; --lh-body: 1.45;
-  --track-display: 0; --track-heading: 0;
-  --weight-display: 600; --weight-heading: 600; --weight-strong: 600;
+  --lh-display: 1.25; --lh-heading: 1.25; --lh-body: 1.65;
+  --track-display: -0.01em; --track-heading: -0.01em;
+  --weight-display: 700; --weight-heading: 700; --weight-strong: 700;
 
-  --page-max: 1216px;
-  --r-control: 10px; --r-card: 8px; --r-window: 16px; --r-badge: 4px;
-  --card-edge: #e0e0e0;
-  --shadow-window: 0 1px 2px rgb(26 26 26 / 0.04), 0 12px 32px -14px rgb(14 14 14 / 0.14);
-  --shadow-lift: var(--shadow-window);
+  --page-max: 1280px;
+  --r-control: 0; --r-card: 0; --r-window: 0; --r-badge: 0; --r-pill: 0;
+  --card-edge: #0d0129;
+  --shadow-window: 8px 8px 0 #0d0129;
+  --shadow-lift: 5px 5px 0 #0d0129;
 
-  --tag-fg: #117025; --tag-bd: #117025; --tag-bg: transparent; --tag-radius: 3px;
-  --choice-on-bg: #117025; --choice-on-fg: #f2f2f2; --choice-bd: #117025; --choice-radius: 10px;
-  --agree-track: #f0f0f0; --agree-fill: #117025; --agree-band: #94ba9d;
-  --hit-bg: #d7eadb; --hit-fg: #1b2f2b;
-  --split-edge: #eb5c14;
-  --verdict-include-bg: #dcecdf; --verdict-split-bg: #fdebe1; --verdict-exclude-bg: transparent;
-  --step-now-bg: #117025; --step-now-fg: #f2f2f2;
-  --cell-bg: #85c093; --cell-fg: #0f3d1a;
+  --tag-fg: #0d0129; --tag-bd: #0d0129; --tag-bg: #fae59b; --tag-radius: 0;
+  --choice-on-bg: #0d0129; --choice-on-fg: #fae59b; --choice-bd: #0d0129; --choice-radius: 0;
+  --agree-track: #efe9df; --agree-fill: #0d0129; --agree-band: #fae59b;
+  --hit-bg: #fae59b; --hit-fg: #0d0129;
+  --split-edge: #d4917f;
+  --verdict-include-bg: #d6ebe6; --verdict-split-bg: #f6dfd7; --verdict-exclude-bg: transparent;
+  --step-now-bg: #19615c; --step-now-fg: #fffcf7;
+  --cell-bg: #ffffff; --cell-fg: #0d0129;
 }

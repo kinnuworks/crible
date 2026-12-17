@@ -1,6 +1,6 @@
 /*
-  Crible's own pieces, styled by the tokens in theme.css, then Operate's
-  ring-binder structure. Unlayered on purpose: Tailwind utilities left in the
+  Crible's own pieces, styled by the design tokens, then each direction's
+  structure. Unlayered on purpose: Tailwind utilities left in the
   markup are only the ones the browser test relies on.
 */
 
@@ -149,6 +149,11 @@ body { background-color: var(--band, var(--paper)); }
 @media (max-width: 860px) { .cr-evidence { border-left: 0; border-top: 1px solid var(--rule); } }
 .cr-evidence__head, .cr-evidence__foot { font-size: var(--fs-label); color: var(--ink-3); font-family: var(--label-font); text-transform: var(--label-case); letter-spacing: var(--label-track); }
 .cr-evidence__foot { text-transform: none; letter-spacing: 0; font-family: var(--font-ui); font-size: var(--fs-small); }
+.cr-second { display: grid; gap: var(--s-2); margin-top: var(--s-3); padding-top: var(--s-3); border-top: 1px dashed var(--rule-strong, var(--rule)); }
+.cr-second .cr-evidence__head { text-transform: none; letter-spacing: 0; font-family: var(--font-ui); font-size: var(--fs-small); color: var(--ink-2); }
+.cr-second .cr-evidence__head a { color: var(--act-ink, var(--ink)); }
+.cr-second .cr-evidence__text { max-height: 14rem; }
+.cr-quote__src { display: block; margin-top: var(--s-1); font-size: var(--fs-label); color: var(--act-ink, var(--ink-2)); font-family: var(--font-ui); }
 .cr-evidence__warn { font-size: var(--fs-small); color: var(--warn); }
 .cr-evidence__text { max-height: 26rem; overflow: auto; font-size: 15px; line-height: 1.55; color: var(--ink-2); font-family: var(--evidence-font, var(--font-body)); }
 .cr-evidence__text > span { display: block; padding-inline: 6px; margin-inline: -6px; }
@@ -158,10 +163,10 @@ body { background-color: var(--band, var(--paper)); }
 /* ---------- Reveal: the signature moment ---------- */
 .cr-legend { display: flex; align-items: center; gap: var(--s-3); font-size: var(--fs-small); color: var(--ink-3); flex-wrap: wrap; }
 .cr-agree-row { display: flex; align-items: center; gap: var(--s-4); }
-.cr-agree-row .cr-agree { flex: 1; height: 22px; border-radius: 11px; }
-.cr-agree-row .cr-agree__fill { height: 10px; margin-top: -5px; border-radius: 0 5px 5px 0; }
+.cr-agree-row .cr-agree { flex: 1; height: 22px; border-radius: var(--r-pill); }
+.cr-agree-row .cr-agree__fill { height: 10px; margin-top: -5px; border-radius: 0; }
 .cr-agree__pct { font-family: var(--font-display); font-size: var(--fs-h2); font-weight: var(--weight-display); line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; min-width: 3.2ch; }
-.cr-crit-card[data-splits="yes"] .cr-agree__pct { color: #b23c06; }
+.cr-crit-card[data-splits="yes"] .cr-agree__pct { color: var(--split-pct, var(--warn)); }
 .cr-agree { position: relative; height: 14px; background: var(--agree-track); border: 1px solid var(--rule); border-radius: var(--r-badge); overflow: hidden; }
 .cr-agree--key { display: inline-block; width: 72px; height: 10px; }
 .cr-agree__band { position: absolute; top: 0; bottom: 0; background: var(--agree-band); }
@@ -217,70 +222,86 @@ body { background-color: var(--band, var(--paper)); }
 /* ---------- Footer ---------- */
 .cr-foot { border-top: 1px solid var(--rule-strong); padding-top: var(--s-3); font-size: var(--fs-small); color: var(--ink-2); }
 
-/* ================= Operate structure ================= */
+/* ================= Direction structure ================= */
 
-/* The page is a ring binder: green band, grey sheet with ring holes
-   down both sides, thin green rules with square corner ticks, a quarter-circle arc. */
-.cr-shell {
-  margin-inline: clamp(24px, 3.2vw, 46px);
-  border-inline: 1px solid #0b4f17;
+/* shared slots some looks switch on */
+.cr-top { display: flex; flex-direction: column; gap: var(--s-6); position: relative; }
+.cr-intro { position: relative; }
+.cr-intro__art { display: none; }
+.cr-intro__lead h2 { position: relative; z-index: 1; }
+
+/* ---------- Syllabus's structure on Crible: navy line-art cards beside the headline, chamfered
+   corners on buttons and panels, solid navy offset shadows under windows, mono button labels,
+   and the reveal on Syllabus's deep green panel. ---------- */
+:root .cr-head { padding-block: var(--s-4); }
+:root .cr-brand h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+:root .cr-brand p { color: var(--ink-2); font-size: var(--fs-small); }
+:root .cr-link { color: var(--ink); text-decoration: none; font-size: var(--fs-small); }
+:root .cr-link:hover { text-decoration: underline; }
+:root .ui-btn {
+  font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em;
+  border: 1.5px solid #0d0129;
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  filter: drop-shadow(6px 6px 0 #0d0129);
 }
-body {
-  background-image:
-    linear-gradient(0deg, rgb(255 255 255 / 0.3) 0 2px, transparent 2px),
-    linear-gradient(0deg, rgb(255 255 255 / 0.3) 0 2px, transparent 2px);
-  background-size: 2px 9px, 2px 9px;
-  background-repeat: repeat-y, repeat-y;
-  background-position: left 6px top, right 6px top;
+:root .ui-btn--ghost { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%); filter: none; }
+:root .ui-btn:focus-visible { clip-path: none; }
+:root .cr-intro {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+  grid-template-areas: "lead art" "copy art" "run run";
+  padding-top: var(--s-7); align-items: start;
 }
-.cr-shell::before, .cr-shell::after {
-  content: ""; position: absolute; top: 40px; bottom: 0; width: 64px; pointer-events: none;
-  background-repeat: repeat-y; background-size: 64px 300px;
+:root .cr-intro__art {
+  display: block; grid-area: art; align-self: stretch; min-height: 480px;
+  background: url("/design/sorting.webp") center / contain no-repeat;
 }
-.cr-shell::before {
-  left: -36px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='300' viewBox='0 0 64 300'%3E%3Crect x='2' y='15' width='44' height='10' rx='2' fill='%23ffffff' stroke='%230b4f17'/%3E%3Ccircle cx='48' cy='20' r='9' fill='%23117025'/%3E%3Ccircle cx='48' cy='50' r='9' fill='%23117025'/%3E%3C/svg%3E");
+:root .cr-intro__lead { display: contents; }
+:root .cr-intro h2 { grid-area: lead; max-width: 13ch; align-self: end; }
+:root .cr-intro__copy { max-width: 36em; }
+:root .cr-lede { color: var(--ink); font-size: var(--fs-lead); line-height: 1.65; }
+:root .cr-why { border-left: 0; padding-left: 0; color: var(--ink-2); }
+:root .cr-intro__run {
+  margin-top: var(--s-5); padding: var(--s-6);
+  background: #19615c; color: #fffcf7;
+  clip-path: polygon(56px 0, 100% 0, 100% 100%, 0 100%, 0 56px);
+  --ink: #fffcf7; --ink-2: #f1ede4; --ink-3: #dcebe7; --act-ink: #fae59b;
+  --ghost-bg: #fffcf7; --ghost-fg: #0d0129; --ghost-border: #fffcf7;
 }
-.cr-shell::after {
-  right: -36px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='300' viewBox='0 0 64 300'%3E%3Crect x='18' y='15' width='44' height='10' rx='2' fill='%23ffffff' stroke='%230b4f17'/%3E%3Ccircle cx='16' cy='20' r='9' fill='%23117025'/%3E%3Ccircle cx='16' cy='50' r='9' fill='%23117025'/%3E%3C/svg%3E");
+:root .cr-intro__run .ui-btn { filter: drop-shadow(6px 6px 0 #0d0129); }
+:root .cr-funnel { gap: var(--s-4); }
+:root .cr-funnel li { border: 1px solid #0d0129; box-shadow: 6px 6px 0 #0d0129; color: #0d0129; --ink: #0d0129; }
+:root .cr-funnel li b { font-weight: 700; }
+:root .cr-steps { gap: var(--s-2); }
+:root .cr-steps li { border: 1px solid #0d0129; background: #fffcf7; color: #0d0129; padding: 10px 16px; }
+:root .cr-steps li[data-state="now"] { background: #19615c; border-color: #19615c; color: #fffcf7; font-weight: 400; }
+:root .cr-window { border: 1px solid #0d0129; box-shadow: 8px 8px 0 #0d0129; }
+:root .cr-card__head h2 { font-weight: 700; }
+:root .cr-reveal {
+  padding: var(--s-7) clamp(20px, 4vw, 56px);
+  background: #19615c; color: #fffcf7;
+  clip-path: polygon(72px 0, 100% 0, 100% 100%, 0 100%, 0 72px);
+  --ink: #fffcf7; --ink-2: #f1ede4; --ink-3: #dcebe7; --act-ink: #fae59b;
+  --tag-bg: #fae59b; --tag-fg: #0d0129; --tag-bd: #fae59b;
+  --agree-track: #134c48; --agree-fill: #fffcf7; --agree-band: #fae59b; --split-pct: #fae59b;
 }
-.cr-page { width: min(100% - 2 * clamp(28px, 6vw, 72px), var(--page-max)); padding-top: var(--s-6); }
-.cr-head {
-  padding: var(--s-2) var(--s-4); border: 1px solid #117025; border-radius: 2px;
-  background: repeating-linear-gradient(135deg, transparent 0 14px, rgb(17 112 37 / 0.06) 14px 15px);
+:root .cr-reveal > .cr-lede { font-size: var(--fs-h3); font-weight: 700; line-height: 1.35; color: #fffcf7; max-width: 40ch !important; }
+:root .cr-reveal .cr-window {
+  --ink: #0d0129; --ink-2: #0d0129; --ink-3: #3d3654; --act-ink: #123463;
+  --agree-track: #efe9df; --agree-fill: #0d0129; --split-pct: #8c3a28;
+  color: var(--ink-2);
 }
-.cr-brand h1 { font-family: var(--font-mono); font-size: 15px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; }
-.cr-intro { position: relative; padding: var(--s-6) var(--s-6) var(--s-5); border-left: 1px solid #117025; }
-.cr-intro::before {
-  content: ""; position: absolute; left: -4px; top: -4px; width: 7px; height: 7px; background: #117025;
-  box-shadow: 0 calc(100% + 0px) 0 #117025;
+:root .cr-reveal .cr-crit-card__head h3 { font-size: var(--fs-h3); font-weight: 700; }
+:root .cr-foot { color: var(--ink-2); border-top: 1px solid #0d0129; }
+@media (max-width: 760px) {
+  :root .cr-intro { grid-template-columns: minmax(0, 1fr); grid-template-areas: "lead" "copy" "art" "run"; }
+  :root .cr-intro__art { min-height: 260px; }
+  :root .cr-intro__run, :root .cr-reveal { clip-path: polygon(32px 0, 100% 0, 100% 100%, 0 100%, 0 32px); padding: var(--s-5) var(--s-4); }
 }
-.cr-intro__lead { position: relative; min-height: 100%; }
-.cr-intro__lead::after {
-  content: ""; position: absolute; right: -24px; bottom: -8px; width: 46%; height: 70%;
-  border-right: 1px solid #117025; border-bottom: 1px solid #117025; border-bottom-right-radius: 100% 100%;
-  pointer-events: none;
-}
-.cr-intro__copy { border-left: 1px solid #117025; padding-left: var(--s-5); }
-.cr-why { border-left: 0; padding-left: 0; color: var(--ink); }
-.cr-lede { color: var(--ink); }
-.cr-funnel li { border-color: transparent; border-radius: 10px; }
-.cr-funnel li[data-verdict="split"] { background: #f6efe9; border-color: #eb5c14; color: #6b2a07; }
-.cr-funnel--result li:not([data-verdict]) { background: #94ba9d; }
-.cr-funnel--result li[data-verdict="exclude"] { background: #f7f7f7; color: #29211e; border-color: #e0e0e0; }
-.cr-crit-card { border-radius: 16px; }
-.cr-steps li { border-color: #117025; background: transparent; color: #117025; border-radius: 12px; }
-.cr-steps li[data-state="now"] { background: #117025; color: #f2f2f2; }
-.cr-foot { font-family: var(--font-mono); font-size: 13px; color: #254540; border-top-style: dotted; }
+
+/* long button labels wrap on phones instead of widening the page */
 @media (max-width: 600px) {
-  .cr-shell { margin-inline: 12px; }
-  .cr-shell::before, .cr-shell::after { width: 34px; background-size: 34px 160px; }
-  .cr-shell::before { left: -12px; }
-  .cr-shell::after { right: -12px; }
-  .cr-intro { padding: var(--s-4) 0 var(--s-4) var(--s-4); }
-  .cr-intro__lead::after { display: none; }
-  .cr-intro__copy { border-left: 0; padding-left: 0; }
+  .ui-btn { white-space: normal; text-align: center; height: auto; min-height: var(--h-control); padding-block: 8px; }
+  .cr-intro__run { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---------- Phones: compact header, lede at reading size ---------- */

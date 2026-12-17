@@ -69,8 +69,10 @@ export default function Crible({ intro }: { intro?: Intro }) {
     return (
       <div className="cr-shell">
         <main className="cr-page">
-          <Head />
-          {intro ? <SavedIntro intro={intro} /> : null}
+          <div className="cr-top">
+            <Head />
+            {intro ? <SavedIntro intro={intro} /> : null}
+          </div>
           <p className="cr-status" aria-live="polite"><span className="cr-spinner" aria-hidden="true" />Loading the saved run…</p>
         </main>
       </div>
@@ -89,6 +91,7 @@ export default function Crible({ intro }: { intro?: Intro }) {
   return (
     <div className="cr-shell" data-stage={run.stage}>
       <main className="cr-page">
+        <div className="cr-top">
         {/* on the saved run the intro already offers both ways in, so the header stays bare there */}
         {run.savedNote ? <Head /> : (
           <Head>
@@ -101,6 +104,7 @@ export default function Crible({ intro }: { intro?: Intro }) {
           return <SavedIntro intro={{ product: run.product, pages: f.pages, candidates: f.candidates, read: f.read, note: run.savedNote, proof: introProof(run) }}
             onNew={() => { localStorage.removeItem(STORE); setRun(newRun()); }} />;
         })()}
+        </div>
         {run.savedNote && run.stage === "blind" && <p className="cr-steps__label">Saved run: the agent already did steps 1 and 2. You start at step 3.</p>}
         <Steps stage={run.stage} />
         {error && <p className="cr-alert" role="alert">{error}</p>}
@@ -300,6 +304,35 @@ function Evidence({ c, criteria }: { c: Candidate; criteria: string[] }) {
         ))}
       </div>
       <p className="cr-evidence__foot"><span className="cr-hit cr-hit--key">Shaded lines</span> mention words from your criteria.</p>
+      {c.second?.page.ok && <SecondLook c={c} criteria={criteria} />}
+    </div>
+  );
+}
+
+const pagePath = (u: string) => { try { const x = new URL(u); return x.hostname.replace(/^www\./, "") + (x.pathname === "/" ? "" : x.pathname); } catch { return u; } };
+
+/** The second look: the first page left some criteria open, so the agent read one more page from
+ *  the product's own site and asked both screens again about those criteria only. */
+function SecondLook({ c, criteria }: { c: Candidate; criteria: string[] }) {
+  const second = c.second!;
+  const text = useMemo(() => excerptFor(second.page.text, criteria), [second.page.text, criteria]);
+  const settled = [c.screenA, c.screenB].flatMap((s) => s?.judgements.filter((j) => j.source === second.page.url) ?? []);
+  return (
+    <div className="cr-second">
+      <p className="cr-evidence__head">
+        Second look: the first page left {second.criteria.join(", ")} open, so the agent read{" "}
+        <a href={second.page.url} target="_blank" rel="noreferrer">{pagePath(second.page.url)}</a> from the same site and asked both models again about {second.criteria.length > 1 ? "those criteria" : "that criterion"} only.
+        {" "}{(() => {
+          const n = new Set(settled.map((j) => j.criterionId)).size, one = second.criteria.length === 1;
+          if (!n) return one ? "This page didn't settle it either, so it stays open." : "This page didn't settle them either, so they stay open.";
+          return one ? "A quote from this page settled it." : `A quote from this page settled ${n} of the ${second.criteria.length}.`;
+        })()}
+      </p>
+      <div className="cr-evidence__text">
+        {text.split("\n").map((line, k) => (
+          <span key={k} className={relevant(line, criteria) ? "cr-hit" : undefined}>{line || " "}</span>
+        ))}
+      </div>
     </div>
   );
 }
@@ -399,7 +432,7 @@ function Reveal({ run, update, busy, onRescreen }: { run: Run; update: (fn: (r: 
             const gaps = r.splits.filter((s) => !(s.founder !== "unclear" && s.agent !== "unclear"));
             const row = (s: (typeof r.splits)[number]) => {
               const v = screensOn(s.candidate, r.criterion.id);
-              const quotes = ([["Model A", v.a], ["Model B", v.b]] as const).filter(([, x]) => x.quote);
+              const quotes = ([["Model A", v.a, s.candidate.screenA], ["Model B", v.b, s.candidate.screenB]] as const).filter(([, x]) => x.quote);
               return (
                 <li key={s.candidate.id} className="cr-split">
                   <p className="cr-split__line">
@@ -409,9 +442,14 @@ function Reveal({ run, update, busy, onRescreen }: { run: Run; update: (fn: (r: 
                   </p>
                   {quotes.length > 0 && (
                     <div className="cr-quotes">
-                      {quotes.map(([label, sv]) => (
-                        <blockquote key={label} className="cr-quote"><span className="cr-quote__who">{label} ({sv.answer})</span>“{sv.quote}”</blockquote>
-                      ))}
+                      {quotes.map(([label, sv, screen]) => {
+                        const src = screen?.judgements.find((j) => j.criterionId === r.criterion.id)?.source;
+                        return (
+                          <blockquote key={label} className="cr-quote"><span className="cr-quote__who">{label} ({sv.answer})</span>“{sv.quote}”
+                            {src && <a className="cr-quote__src" href={src} target="_blank" rel="noreferrer">from a second page: {pagePath(src)}</a>}
+                          </blockquote>
+                        );
+                      })}
                     </div>
                   )}
                   <Settle run={run} update={update} candidateId={s.candidate.id} criterionId={r.criterion.id} agent={s.agent} />
@@ -628,6 +666,7 @@ function SavedIntro({ intro, onNew }: { intro: Intro; onNew?: () => void }) {
   return (
     <section className="cr-intro">
       <div className="cr-intro__lead">
+        <div className="cr-intro__art" aria-hidden="true" />
         <h2>Who else does <em className="cr-turn">what you do</em>?</h2>
       </div>
       <div className="cr-intro__copy">

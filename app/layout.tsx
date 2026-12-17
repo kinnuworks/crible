@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import Script from "next/script";
-import { Figtree, Geist_Mono } from "next/font/google";
+import { DM_Mono, Instrument_Sans } from "next/font/google";
 import "./globals.css";
 import "./design/base.css";
 import "./design/components.css";
 import "./design/theme.css";
 import "./design/crible.css";
 
-// Operate's grotesk (free match Figtree) and its Geist Mono labels
-const sans = Figtree({ subsets: ["latin"], variable: "--font-a-sans" });
-const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-a-mono" });
+// Syllabus's Roobert (free match Instrument Sans) and its mono button labels (Supply, free match DM Mono)
+const sans = Instrument_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-sans-face" });
+const mono = DM_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-mono-face" });
 
 export const metadata: Metadata = {
   title: "Crible: find every competitor, decide which ones count",
@@ -21,11 +21,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${sans.variable} ${mono.variable}`}
-      suppressHydrationWarning
-    >
+    <html lang="en" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <body>
         <Script src="/design/runtime.js" strategy="beforeInteractive" />
         {children}
