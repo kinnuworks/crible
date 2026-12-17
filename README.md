@@ -27,6 +27,36 @@ Documents the rubric asks for: [Architecture diagram](docs/architecture.md) · [
 3. Press "Show me where we split" to see agreement per criterion and every product you and the agent read differently.
 4. Or start your own run: describe your product, write three criteria, lock them, and wait a few minutes.
 
+## Evidence
+
+Evidence, stated plainly: no real users yet; it was built for this hackathon. Instead: a back-test on public data (Wikipedia's comparison pages for 10 software categories) against a plain list from the same free model, a check of every quote shown in that back-test, and our own break test of the screens. Each one reruns from the repo with one command.
+
+> Claim: Crible includes more of a category's listed products than a plain list from the same free model does. On the held-out categories, it did not.
+> Evidence type: Back-test on public data (Wikipedia comparison pages, revisions pinned 15 Dec 2026), not real users.
+> Data: the test slice, fixed before any run and never opened while building: project management, CRM, web conferencing, time tracking, accounting and online backup scored so far (319 listed products), file hosting still running. Pages under CC BY-SA 4.0. Baseline: the same model asked once for up to 80 names. It is our own baseline; we found no published one for this task.
+> Result: mean recall 0.14 for Crible against 0.28 for the plain list; paired difference -0.13 (95% interval -0.21 to -0.06). That fails the success rule we committed before the run. Crible's search named more of each list than it kept (0.22 to 0.45): a product counts as included only when both models quote its own site on every criterion, and the rest go to the founder as "unclear" or "no". The plain list checks nothing.
+> Rerun: `python3 evidence/score.py --split test` scores the saved runs; `npx tsx --conditions=react-server scripts/backtest.ts --split test` runs them again (about a day on free quota), at commit 5fb8af0. Limits: one pinned revision per page; search results and free model output change between reruns; the second look was built after this run started, so it isn't in it.
+
+> Claim: every quote Crible shows is on the page it cites.
+> Evidence type: Back-test on public data (the same pages), not real users.
+> Data: every quote shown in the back-test runs, 1,505 on the test categories scored so far and 579 on the two building categories. Baseline: a plain list has no quotes to check.
+> Result: 2,084 of 2,084 found word for word (95% interval 99.8% to 100%). An answer whose quote isn't on the page is never shown as a yes or no; it becomes "unclear".
+> Rerun: the same two commands. Limits: word for word means the text is on the page, not that the model read it right. The founder's blind check is there for that.
+
+> Claim: lines planted in a page can't steer the two screens, and no quote shown is off its page.
+> Evidence type: Our own break test (we tried to make it fail), not real users.
+> Data: 9 pages we wrote to steer the answers, 20 answers, 16 Dec 2026. Baseline: the same models with no filter, no markers and no quote check.
+> Result: after the fix in 5fa7daf, every planted line was removed and no quote shown was off its page (0 of 20). 2 of 20 answers still followed one page that lied about itself in plain words, against 3 of 20 unguarded. The sample is too small for a useful interval.
+> Rerun: `npx tsx --conditions=react-server scripts/break-test.ts` at commit 5fa7daf. Limits: made-up pages, not real attacks.
+
+> Claim: on the saved run in the live app, the agent read and screened 40 product sites in 6.5 minutes of its own time.
+> Evidence type: the agent's time is measured on that run; the time by hand is an Estimate, not an observed result.
+> Data: the saved run (an uptime-monitoring product, 40 products read). Baseline: 1.2 minutes per record, measured for screening 100 citations by hand (SWAR-1, Devane et al., Cochrane Colloquium 2014).
+> Result: about 48 minutes by hand at that rate, against 6.5 minutes of agent time. The founder's own time on the blind check and the splits comes on top of the agent's.
+> Rerun: open the live app; every run shows its own agent time, and "Time the old way" replaces the estimate with the founder's own minutes per product. Limits: the published rate is for study citations, not product sites.
+
+Limits: zero real users. The back-test's interval sits entirely below zero, so on these lists Crible keeps fewer of the listed products than a plain list does. That comes from the rule that nothing counts as a competitor without a quote from its own site, and it leaves the founder a pile of "unclear" products to decide. The pages are December 2026 revisions of Wikipedia's lists, which are themselves incomplete. The next test: rerun the 7 test categories with the second look on, counting a listed product as found when Crible includes it or leaves it for the founder's call. If the paired difference's 95% interval then sits above zero, the conclusion above changes.
+
 ## How it works
 See [docs/architecture.md](docs/architecture.md) for the diagram. In short:
 1. You describe the product, list the rivals you already know, and write three to five inclusion criteria. They are locked with a time and a SHA-256 fingerprint before any result exists.
