@@ -93,3 +93,4 @@ Checks: `npm run typecheck`, `npm test`, `npm run build && npm run e2e` (the bro
 - [Responsible AI](docs/responsible-ai.md)
 - [Architecture](docs/architecture.md)
 - [Evidence: back-test plan, fixed before any run](evidence/EVAL_PLAN.md)
+- [Open-source components](docs/ai-disclosure.md#open-source-components): Next.js, React, Tailwind CSS, Vitest, Playwright and the rest, declared as the rules ask

@@ -34,3 +34,6 @@ Measured from saved runs (each run records every call):
 
 ## AI used to build Crible
 The code, tests and documents were written with an AI coding assistant (Claude Code, by Anthropic), directed and reviewed by the team. The hackathon rules allow this and ask for it to be declared. No AI-generated content in the app is presented as human-written; quotes shown as evidence are checked in code against the source page.
+
+## Open-source components
+Crible is built on these existing open-source libraries, used as published: Next.js, React and React DOM (the app and its API routes), server-only (keeps server code out of the browser), Tailwind CSS (styles), TypeScript and tsx (language and scripts), ESLint (lint), Vitest (unit tests) and Playwright (the browser demo-path test). The search and page-reading services are Tavily's free plan, the Hacker News search API (Algolia) and the Jina reader. No template or starter project was used.
