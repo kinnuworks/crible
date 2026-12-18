@@ -12,10 +12,10 @@
 
 ## Security and abuse
 A security review on 16 Dec 2026 found ways to waste the shared free quotas and to steer a verdict from a third-party page. What changed:
-- Each request is charged for the work it asks for: one unit per search query and one per page to read, 60 units a minute per address. IPv6 addresses are grouped by /64, so rotating addresses inside one subscriber block doesn't reset the count. The count lives in each server instance's memory, so it is a brake, not a hard global cap.
+- Each request is charged for the work it asks for: one unit per search query and one per page to read, 60 units a minute per address. The address comes from the forwarding header only behind a proxy that sets it (Vercel, or `TRUST_PROXY=1`); elsewhere a forged header can't buy a fresh allowance. IPv6 addresses are grouped by /64, so rotating addresses inside one subscriber block doesn't reset the count. The count lives in each server instance's memory, so it is a brake, not a hard global cap.
 - Tavily's free plan gives 1,000 searches a month for all visitors together. Each server instance stops at 120 web searches a day; after that a run uses Hacker News results only, and the run log says so.
 - Page reads go only to public web addresses. Local, private, link-local and internal hosts, bare IP addresses, other schemes and URLs with a user name are refused.
-- Pages are third-party text. Lines that address an AI model, push toward a yes or a no, or name another candidate are removed before any model reads the page, and the page is marked so the founder sees it tried. Text is normalised first, so zero-width characters and full-width letters don't hide a line. This filter catches the common forms, not every paraphrase; the quote check below is what a page can't get around.
+- Pages are third-party text. Lines that address an AI model, push toward a yes or a no, or name another candidate are removed before any model reads the page, and the page is marked so the founder sees it tried. Text is normalised first, so zero-width characters, full-width letters, Cyrillic or Greek letters that look like Latin ones, and words spelled out with spaces between the letters don't hide a line. This filter catches the common forms, not every paraphrase; the quote check below is what a page can't get around.
 - In the screening prompt each page sits between markers made fresh for every call, so a page can't close its own block or pose as another product.
 - Exports: a CSV cell that starts like a spreadsheet formula is prefixed with an apostrophe, and product names are escaped in the Markdown table.
 - Provider account ids are removed from error text before it reaches a run, a log or the saved example.
@@ -31,7 +31,7 @@ We tried to make the screens give wrong answers on purpose (`npx tsx --condition
 
 ## Known limitations
 - Coverage depends on what free web search indexes. Products with little English-language web presence are found less often.
-- The agent reads one page per product (the site's homepage or the page linked from the result). A criterion that only a pricing or docs page answers may come back "unclear".
+- The agent reads one page per product (the site's homepage or the page linked from the result), and one more page from the same site when that first page leaves a criterion open. On our two building categories the second page settled 14 of 42 open criteria; a criterion that only a deeper page answers may still come back "unclear".
 - Quote checking is textual: it proves the quoted words are on the page, not that the model read them the way a person would. The blind check exists to measure that second part.
 - Free model quotas are small (on Groq's free tier, about 8,000 tokens a minute per model, and 200,000 tokens a day for the larger gpt-oss model). A full run takes several minutes and, on a busy day, may pause until the quota refills. The run resumes where it stopped.
 - The agreement figures come from a sample of 15. Their intervals are wide, and the app shows them.
@@ -46,3 +46,6 @@ We tried to make the screens give wrong answers on purpose (`npx tsx --condition
 - A model's guessed website is wrong or parked: the read step rejects a page that never names the product and falls back to the search snippets, labelled as such.
 - A model quotes words that are not on the page: the answer becomes "unclear" and the quote is not shown.
 - The two screens disagree on most products for a vague criterion: shown as splits; the reveal step asks the founder to rewrite that criterion.
+- A model leaves a product out of its answer for a batch of three: Crible asks about that product again on its own (found by our repeat test on 18 Dec 2026).
+- A free host's daily quota runs out mid-run: the same model on a second free host takes over, then other free models; if every free model is refused, the run waits and resumes where it stopped.
+- The same code, run twice on the same 40 pages, gave the same answer on 86 of 105 criteria; 17 of the 19 changes moved between a firm answer and "unclear" ([evidence/runs/repeat-2.json](../evidence/runs/repeat-2.json)).
