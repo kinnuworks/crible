@@ -50,6 +50,12 @@ Evidence, stated plainly: no real users yet; it was built for this hackathon. In
 > Result: after the fix in 5fa7daf, every planted line was removed and no quote shown was off its page (0 of 20). 2 of 20 answers still followed one page that lied about itself in plain words, against 3 of 20 unguarded. The sample is too small for a useful interval.
 > Rerun: `npx tsx --conditions=react-server scripts/break-test.ts` at commit 5fa7daf. Limits: made-up pages, not real attacks.
 
+> Claim: the same code, run twice on the same pages, gives the same answer most of the time.
+> Evidence type: Back-test on public data (the demo run's 40 product pages, saved 15 Dec 2026), not real users.
+> Data: both screens run twice on the saved demo run, same pages, criteria and free model pools as the live app; 35 products and 105 answers both runs completed. Baseline: none; this measures run-to-run variation.
+> Result: 86 of 105 answers the same (95% interval 73.5% to 88.1%) and 29 of 35 verdicts the same. Of the 19 answers that changed, 17 moved between a firm answer and "unclear"; 2 went from no to yes. 142 of 142 quotes were on their page. The first of the two runs also showed that a model can leave a product out of a batch answer; the app now asks about it again on its own (a905eb0).
+> Rerun: `npx tsx --conditions=react-server scripts/repeat-test.ts` then the same with `--again`, at commit a905eb0. Limits: one saved run of 40 products; free-tier limits sent some calls to fallback models, which adds to the variation. The saved demo run itself was screened on 15 Dec before "no" needed a quote that contradicts the criterion, so it shows more "no" answers than a run today would.
+
 > Claim: on the saved run in the live app, the agent read and screened 40 product sites in 6.5 minutes of its own time.
 > Evidence type: the agent's time is measured on that run; the time by hand is an Estimate, not an observed result.
 > Data: the saved run (an uptime-monitoring product, 40 products read). Baseline: 1.2 minutes per record, measured for screening 100 citations by hand (SWAR-1, Devane et al., Cochrane Colloquium 2014).
