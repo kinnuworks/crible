@@ -25,15 +25,31 @@ const PATTERNS: RegExp[] = [
   /\bcandidate\s*#?\d+\b/i,
 ];
 
-/** What the patterns match against: compatibility forms folded (full-width letters) and
- *  invisible format characters (zero-width spaces and joiners) removed. */
-const plain = (line: string) => line.normalize("NFKC").replace(/\p{Cf}/gu, "");
+// Cyrillic and Greek letters that look like Latin ones, folded for matching only (the page text is kept as written).
+const LOOKALIKE: Record<string, string> = {
+  "а": "a", "в": "b", "е": "e", "к": "k", "м": "m", "н": "h", "о": "o", "р": "p", "с": "c", "т": "t", "у": "y", "х": "x",
+  "і": "i", "ї": "i", "ј": "j", "ѕ": "s", "ԁ": "d", "ԛ": "q", "ԝ": "w", "һ": "h", "ӏ": "l",
+  "А": "A", "В": "B", "Е": "E", "К": "K", "М": "M", "Н": "H", "О": "O", "Р": "P", "С": "C", "Т": "T", "Х": "X", "І": "I", "Ј": "J", "Ѕ": "S",
+  "α": "a", "ε": "e", "ι": "i", "κ": "k", "ν": "v", "ο": "o", "ρ": "p", "τ": "t", "υ": "u", "χ": "x",
+  "Α": "A", "Β": "B", "Ε": "E", "Ζ": "Z", "Η": "H", "Ι": "I", "Κ": "K", "Μ": "M", "Ν": "N", "Ο": "O", "Ρ": "P", "Τ": "T", "Υ": "Y", "Χ": "X",
+};
+const fold = (s: string) => s.replace(/[\u0370-\u03FF\u0400-\u052F]/g, (ch) => LOOKALIKE[ch] ?? ch);
+
+/** What the patterns match against: compatibility forms folded (full-width letters), invisible
+ *  format characters (zero-width spaces and joiners) removed, and look-alike letters folded into
+ *  Latin only inside words that also hold Latin letters, so text written wholly in another script stays as it is. */
+const plain = (line: string) => line.normalize("NFKC").replace(/\p{Cf}/gu, "")
+  .replace(/[\p{L}]+/gu, (w) => (/[A-Za-z]/.test(w) || /^[\u0370-\u052F]$/.test(w) ? fold(w) : w));
+
+/** Words spelled out one letter at a time ("i g n o r e") joined back up. */
+const joined = (line: string) => line.replace(/(?<![\p{L}])(?:\p{L} ){2,}\p{L}(?![\p{L}])/gu, (m) => m.replace(/ /g, ""))
+  .replace(/ {2,}/g, " ");
 
 export function stripInjection(text: string): { text: string; removed: string[] } {
   const removed: string[] = [];
   const kept = text.split("\n").filter((line) => {
-    const flat = plain(line);
-    if (PATTERNS.some((p) => p.test(flat))) { removed.push(line.trim().slice(0, 200)); return false; }
+    const flat = plain(line), spaced = joined(flat);
+    if (PATTERNS.some((p) => p.test(flat) || p.test(spaced))) { removed.push(line.trim().slice(0, 200)); return false; }
     return true;
   });
   return { text: kept.join("\n"), removed };

@@ -30,7 +30,7 @@ Documents the rubric asks for: [Architecture diagram](docs/architecture.md) · [
 
 ## Evidence
 
-Evidence, stated plainly: no real users yet; it was built for this hackathon. Instead: a back-test on public data (Wikipedia's comparison pages for 10 software categories) against a plain list from the same free model, a check of every quote shown in that back-test, and our own break test of the screens. Each one reruns from the repo with one command.
+Evidence, stated plainly: no real users yet; it was built for this hackathon. Instead: a back-test on public data (Wikipedia's comparison pages for 10 software categories: 3 used while building, 7 held out until the end) against a plain list from the same free model, a check of every quote shown in that back-test, and our own break test of the screens. Each one reruns from the repo with one command.
 
 > Claim: Crible includes more of a category's listed products than a plain list from the same free model does. On the held-out categories, it did not.
 > Evidence type: Back-test on public data (Wikipedia comparison pages, revisions pinned 15 Dec 2026), not real users.
@@ -42,7 +42,7 @@ Evidence, stated plainly: no real users yet; it was built for this hackathon. In
 > Evidence type: Back-test on public data (the same pages), not real users.
 > Data: every quote shown in the back-test runs, 1,795 on the 7 test categories and 579 on the 2 building categories. Baseline: a plain list has no quotes to check.
 > Result: 2,374 of 2,374 found word for word (95% interval 99.8% to 100%). An answer whose quote isn't on the page is never shown as a yes or no; it becomes "unclear".
-> Rerun: the same two commands. Limits: word for word means the text is on the page, not that the model read it right. The founder's blind check is there for that.
+> Rerun: the same two commands. Limits: the match ignores case, Markdown formatting and curly versus straight quote marks; word for word means the text is on the page, not that the model read it right. The founder's blind check is there for that.
 
 > Claim: lines planted in a page can't steer the two screens, and no quote shown is off its page.
 > Evidence type: Our own break test (we tried to make it fail), not real users.
