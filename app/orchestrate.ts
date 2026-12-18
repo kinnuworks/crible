@@ -122,6 +122,16 @@ export async function advance(run: Run, update: Update, log: (s: string) => void
       update((r) => ({ ...r, candidates: r.candidates.map(put) }));
       run = { ...run, candidates: run.candidates.map(put) };
     }
+    // a model sometimes leaves a product out of its answer for a batch; ask about each one again on its own
+    for (const c of run.candidates.filter((x) => x.page?.ok && !x[key] && todo.some((t) => t.id === x.id))) {
+      log(`Screen ${which}: asking again about ${c.name}, which the model left out`);
+      const { result, calls } = await withRefill(() => post<{ screens: Record<string, Candidate["screenA"]> }>(
+        "/api/screen", { which, product: run.product, criteria: run.criteria, candidates: [c] }, groqKey), log);
+      addCalls(calls);
+      const put = (x: Candidate) => (result.screens[x.id] ? { ...x, [key]: result.screens[x.id] } : x);
+      update((r) => ({ ...r, candidates: r.candidates.map(put) }));
+      run = { ...run, candidates: run.candidates.map(put) };
+    }
   };
   // the two screens use different models with separate free quotas, so they run side by side
   await Promise.all([screenSide("A"), screenSide("B")]);
