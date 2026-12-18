@@ -35,3 +35,33 @@ describe("re-checking one edited criterion", () => {
     }
   });
 });
+
+describe("a product a model skips in its batch is asked about again", () => {
+  it("re-screens it on its own, so it doesn't stay 'unclear' by omission (found by the repeat test, 18 Dec)", async () => {
+    const { advance } = await import("../app/orchestrate");
+    const bare = (id: string): Candidate => ({ ...cand(id), screenA: undefined, screenB: undefined });
+    let run: Run = {
+      ...newRun(), criteria: [{ id: "c1", text: "buyer" }, { id: "c2", text: "job" }],
+      queries: ["q"], hits: [{ title: "t", url: "https://x.com", snippet: "s", source: "web", query: "q" }] as unknown as Run["hits"],
+      recalled: true, extracted: 1, sitesLooked: true, candidates: ["a", "b", "c"].map(bare),
+    };
+    const seen: string[][] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init: { body: string }) => {
+      const b = JSON.parse(init.body);
+      if (url !== "/api/screen") return new Response(JSON.stringify({ result: { pages: [] }, calls: [] }), { status: 200 });
+      const ids: string[] = b.candidates.map((c: { id: string }) => c.id);
+      seen.push(ids);
+      // the model leaves out "b" whenever it is screened with others
+      const answered = ids.length > 1 ? ids.filter((id) => id !== "b") : ids;
+      const screens = Object.fromEntries(answered.map((id) => [id, { model: "m", family: "f", decision: "include", judgements: [j("c1", "yes"), j("c2", "yes")] }]));
+      return new Response(JSON.stringify({ result: { screens }, calls: [] }), { status: 200 });
+    }));
+    await advance(run, (fn) => { run = fn(run); }, () => {});
+    vi.unstubAllGlobals();
+    for (const c of run.candidates) {
+      expect(c.screenA, c.id).toBeDefined();
+      expect(c.screenB, c.id).toBeDefined();
+    }
+    expect(seen.filter((ids) => ids.length === 1 && ids[0] === "b")).toHaveLength(2); // once per screen
+  });
+});
